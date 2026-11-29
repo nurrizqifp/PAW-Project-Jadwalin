@@ -4,6 +4,11 @@ Aplikasi web penjadwalan kuliah cerdas berbasis Express.js (Arsitektur MVC), EJS
 
 ---
 
+### Test
+- [Laporan Pengujian Week 11 (Unit, Integration & Coverage)](./tugas/week11-tugas.md)
+
+---
+
 ## Informasi
 
 Pesan commit sebelumnya seharusnya berformat Week7
