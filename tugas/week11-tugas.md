@@ -1,10 +1,5 @@
 # Tugas Week 11 — Unit Testing, Integration Testing & Code Coverage
 
-**Nama**: Nur Rizqi Febriansyah Putra  
-**NIM**: 20240140056  
-**Project**: PAW-Project-Jadwalin (Sistem Penjadwalan Perkuliahan TI UMY)  
-**Test Runner**: Vitest v5.1.1 + Supertest + `@vitest/coverage-v8`
-
 ---
 
 ## Ringkasan Pengujian
@@ -20,13 +15,14 @@
 ---
 
 ## Screenshot 1 — Unit Testing (`npm run test:unit`)
-
+<img width="1758" height="891" alt="image" src="https://github.com/user-attachments/assets/58178e15-8224-4c9e-b8e5-0de093aeb1a4" />
 
 ---
 
 ## Screenshot 2 — Integration Testing (`npm run test:integration`)
-
+<img width="1022" height="665" alt="image" src="https://github.com/user-attachments/assets/af4afd1c-c4aa-4204-aa27-c37757c8586d" />
 
 ---
 
 ## Screenshot 3 — Code Coverage (`npx vitest run --coverage`)
+<img width="1014" height="1079" alt="image" src="https://github.com/user-attachments/assets/e21dae0e-c62c-4488-b2d0-104bb60d4134" />
