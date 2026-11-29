@@ -5,4 +5,5 @@ logs/*.md
 .DS_Store
 *.log
 .playwright-mcp/
+coverage/
 
