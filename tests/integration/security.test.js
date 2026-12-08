@@ -1,0 +1,42 @@
+const request = require('supertest');
+const ejs = require('ejs');
+const app = require('../../app');
+const db = require('../../models');
+const notifikasiService = require('../../services/notifikasiService');
+const { sanitizeText, escapeHtml } = require('../../utils/sanitize');
+const { createAuthToken } = require('../fixtures/users');
+
+describe('Week 12 Security Testing (Validation, Sanitization, Escaping, SQLi, XSS/CSP)', () => {
+  describe('1. Validasi Input Server-Side', () => {
+    it('menolak angka sangat besar, field kosong, dan tipe data salah pada POST /api/master', async () => {
+      const adminToken = createAuthToken('admin');
+
+      const hugeNumber = await request(app)
+        .post('/api/master')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ kategori: 'ruangan', kode: 'F6.999', nama: 'Ruang Uji', tipe: 'Teori', kapasitas: 99999999 });
+      expect(hugeNumber.status).toBe(400);
+      expect(hugeNumber.body.sukses).toBe(false);
+
+      const missingField = await request(app)
+        .post('/api/master')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ kategori: 'dosen', inisial: 'RZ', bebanSks: 12 });
+      expect(missingField.status).toBe(400);
+      expect(missingField.body.sukses).toBe(false);
+
+      const wrongType = await request(app)
+        .post('/api/master')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ kategori: 'matkul', kode: 'TI999', nama: 'Uji Tipe', sks: 'tiga', semester: 'lima', jenis: 'Teori' });
+      expect(wrongType.status).toBe(400);
+      expect(wrongType.body.sukses).toBe(false);
+    });
+
+    it('menolak input kosong pada POST /api/auth/login', async () => {
+      const res = await request(app).post('/api/auth/login').send({});
+      expect(res.status).toBe(400);
+      expect(res.body.sukses).toBe(false);
+    });
+  });
+});
