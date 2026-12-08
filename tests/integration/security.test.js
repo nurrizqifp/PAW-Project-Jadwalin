@@ -79,4 +79,46 @@ describe('Week 12 Security Testing (Validation, Sanitization, Escaping, SQLi, XS
       expect(res.body.data).toEqual([]);
     });
   });
+
+  describe('5. XSS & Content Security Policy (CSP)', () => {
+    it('menyertakan header Content-Security-Policy dan header keamanan HTTP', async () => {
+      const res = await request(app).get('/api/status');
+      expect(res.status).toBe(200);
+      expect(res.headers['content-security-policy']).toContain("object-src 'none'");
+      expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('DENY');
+    });
+
+    it('membersihkan tag <script> pada payload XSS di POST /api/constraints/preferensi', async () => {
+      const adminToken = createAuthToken('admin');
+      vi.spyOn(db.Dosen, 'findOne').mockResolvedValueOnce({ id: 1, inisial: 'AS', nama: 'Ir. Asroni, S.T., M.Eng.' });
+      vi.spyOn(db.sequelize, 'query').mockResolvedValue([[], {}]);
+      vi.spyOn(db.ConstraintSoft, 'findOne').mockResolvedValueOnce({
+        id: 1,
+        dosen_id: 1,
+        hari_off: 'Jumat',
+        preferensi_waktu: 'Pagi (07:00 - 11:30)',
+        alasan: "alert('XSS dari ' + document.cookie) Riset",
+        update: vi.fn().mockImplementationOnce(function (vals) {
+          Object.assign(this, vals);
+          return Promise.resolve(this);
+        }),
+      });
+
+      const res = await request(app)
+        .post('/api/constraints/preferensi')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          dosenNama: 'Ir. Asroni',
+          hariOff: 'Jumat',
+          alasan: "<script>alert('XSS dari ' + document.cookie)</script> Riset",
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.sukses).toBe(true);
+      expect(res.body.item.alasan).not.toContain('<script>');
+      expect(res.body.item.alasan).toBe("alert('XSS dari ' + document.cookie) Riset");
+    });
+  });
 });
