@@ -39,4 +39,13 @@ describe('Week 12 Security Testing (Validation, Sanitization, Escaping, SQLi, XS
       expect(res.body.sukses).toBe(false);
     });
   });
+
+  describe('2. Sanitasi Input', () => {
+    it('menghapus spasi berlebih dan tag HTML berbahaya melalui sanitizeText', () => {
+      expect(sanitizeText('  Rizki Ramadan  ')).toBe('Rizki Ramadan');
+      expect(sanitizeText('<b>tes</b>')).toBe('tes');
+      expect(sanitizeText("<script>alert('XSS')</script> Riset AI")).toBe("alert('XSS') Riset AI");
+      expect(escapeHtml('<b>apa gitu</b>')).toBe('&lt;b&gt;apa gitu&lt;/b&gt;');
+    });
+  });
 });
