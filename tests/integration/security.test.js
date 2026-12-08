@@ -48,4 +48,21 @@ describe('Week 12 Security Testing (Validation, Sanitization, Escaping, SQLi, XS
       expect(escapeHtml('<b>apa gitu</b>')).toBe('&lt;b&gt;apa gitu&lt;/b&gt;');
     });
   });
+
+  describe('3. HTML Escaping (EJS <%= %> vs <%- %>)', () => {
+    it('auto-escape <%= %> mengubah payload HTML/XSS menjadi teks literal, sedangkan <%- %> merender mentah', () => {
+      const payloadBold = '<b>apa gitu</b>';
+      const payloadImg = '<img src=x onerror=alert(1)>';
+
+      const escapedBold = ejs.render('<%= input %>', { input: payloadBold });
+      const rawBold = ejs.render('<%- input %>', { input: payloadBold });
+      expect(escapedBold).toBe('&lt;b&gt;apa gitu&lt;/b&gt;');
+      expect(rawBold).toBe('<b>apa gitu</b>');
+
+      const escapedImg = ejs.render('<%= input %>', { input: payloadImg });
+      const rawImg = ejs.render('<%- input %>', { input: payloadImg });
+      expect(escapedImg).toBe('&lt;img src=x onerror=alert(1)&gt;');
+      expect(rawImg).toBe('<img src=x onerror=alert(1)>');
+    });
+  });
 });
