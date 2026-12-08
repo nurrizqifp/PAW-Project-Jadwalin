@@ -65,4 +65,18 @@ describe('Week 12 Security Testing (Validation, Sanitization, Escaping, SQLi, XS
       expect(rawImg).toBe('<img src=x onerror=alert(1)>');
     });
   });
+
+  describe('4. SQL Injection', () => {
+    it("memperlakukan payload ' OR '1'='1 sebagai string pencarian literal dan tidak membocorkan seluruh data", async () => {
+      const payload = "' OR '1'='1";
+      const res = await request(app)
+        .get('/api/jadwal')
+        .query({ dosen: payload });
+
+      expect(res.status).toBe(200);
+      expect(res.body.sukses).toBe(true);
+      expect(res.body.jumlah).toBe(0);
+      expect(res.body.data).toEqual([]);
+    });
+  });
 });
