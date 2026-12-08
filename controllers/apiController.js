@@ -6,6 +6,7 @@ const aiSolverService = require('../services/aiSolverService');
 const notifikasiService = require('../services/notifikasiService');
 const db = require('../models');
 const config = require('../config');
+const { sanitizeText } = require('../utils/sanitize');
 
 const SAFE_TEXT_RE = /^[A-Za-z0-9\s.,'()\-/&]+$/;
 
@@ -656,7 +657,11 @@ exports.simpanPreferensiDosen = async (req, res) => {
   }
 
   try {
-    const { id, dosenId, dosenNama, hariOff, preferensiWaktu, alasan } = parsed.data;
+    const { id, dosenId, dosenNama, hariOff, preferensiWaktu } = parsed.data;
+    const alasan = sanitizeText(parsed.data.alasan);
+    if (alasan.length < 3) {
+      return res.status(400).json({ sukses: false, pesan: 'Alasan minimal 3 karakter setelah sanitasi.' });
+    }
     let targetDosen = null;
     if (dosenId) targetDosen = await db.Dosen.findByPk(dosenId);
     if (!targetDosen && dosenNama) targetDosen = await db.Dosen.findOne({ where: { nama: dosenNama } });
