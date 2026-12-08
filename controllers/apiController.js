@@ -3,8 +3,10 @@ const MasterModel = require('../models/masterModel');
 const JadwalModel = require('../models/jadwalModel');
 const ConstraintModel = require('../models/constraintModel');
 const aiSolverService = require('../services/aiSolverService');
+const notifikasiService = require('../services/notifikasiService');
 const db = require('../models');
 const config = require('../config');
+const { sanitizeText } = require('../utils/sanitize');
 
 const SAFE_TEXT_RE = /^[A-Za-z0-9\s.,'()\-/&]+$/;
 
@@ -101,7 +103,8 @@ const prakrsSchema = z.object({
   prefKelas: z.enum(['A', 'B', 'C', 'D', 'E', 'F']).optional(),
   prefHari: z.string().max(15).optional(),
   prefWaktu: z.string().max(15).optional(),
-  variasiIndex: z.coerce.number().int().min(0).max(20).optional()
+  variasiIndex: z.coerce.number().int().min(0).max(20).optional(),
+  kelasPerMatkul: z.record(z.string()).optional()
 });
 
 async function getActivePeriodeRecord() {
@@ -184,14 +187,15 @@ exports.rekomendasiPrakrs = async (req, res) => {
     });
   }
 
-  const { semester, angkatan, nama, nimSuffix, kodeMatkulList, prefKelas, prefHari, prefWaktu, variasiIndex } = parsed.data;
+  const { semester, angkatan, nama, nimSuffix, kodeMatkulList, prefKelas, prefHari, prefWaktu, variasiIndex, kelasPerMatkul } = parsed.data;
   const nimLengkap = `${angkatan}0140${nimSuffix}`;
   const rekomendasi = JadwalModel.rekomendasiPraKrs({
     kodeMatkulList: kodeMatkulList || MasterModel.getMatkulForMahasiswa(Math.min(semester, 8), 'PR').map(m => m.kode),
     prefKelas: prefKelas || 'B',
     prefHari: prefHari || 'Semua',
     prefWaktu: prefWaktu || 'Semua',
-    variasiIndex: variasiIndex || 0
+    variasiIndex: variasiIndex || 0,
+    kelasPerMatkul: kelasPerMatkul || {}
   });
 
   return res.json({
@@ -217,8 +221,16 @@ exports.revisiJadwal = async (req, res) => {
 
   try {
     const { id, hari, jamMulai, jamSelesai, ruang } = parsed.data;
-    const sesiRow = await db.JadwalSesi.findByPk(id);
+    const sesiRow = await db.JadwalSesi.findByPk(id, {
+      include: [
+        { model: db.MataKuliah, as: 'mataKuliah' },
+        { model: db.Ruangan, as: 'ruangan' },
+        { model: db.Dosen, as: 'dosens' }
+      ]
+    });
+    let infoLama = '';
     if (sesiRow) {
+      infoLama = `${sesiRow.hari} ${sesiRow.jam_mulai}-${sesiRow.jam_selesai} (${sesiRow.ruangan?.kode || 'Ruang ?'})`;
       let ruanganId = sesiRow.ruangan_id;
       if (ruang) {
         const rg = await db.Ruangan.findOne({ where: { kode: ruang.toUpperCase() } });
@@ -230,6 +242,39 @@ exports.revisiJadwal = async (req, res) => {
         ...(jamSelesai ? { jam_selesai: jamSelesai } : {}),
         ruangan_id: ruanganId
       });
+
+      // Catat ke notifikasi database PostgreSQL
+      try {
+        const activePeriode = await getActivePeriodeRecord();
+        const sesiUpdated = await db.JadwalSesi.findByPk(id, {
+          include: [
+            { model: db.MataKuliah, as: 'mataKuliah' },
+            { model: db.Ruangan, as: 'ruangan' },
+            { model: db.Dosen, as: 'dosens' }
+          ]
+        });
+        if (sesiUpdated && activePeriode?.id) {
+          const formatSesiObj = {
+            kodeMatkul: sesiUpdated.mataKuliah?.kode || 'TI-MK',
+            mataKuliah: sesiUpdated.mataKuliah?.nama || 'Mata Kuliah',
+            kelas: sesiUpdated.kelas || 'A',
+            semester: sesiUpdated.mataKuliah?.semester || 1,
+            isPilihan: sesiUpdated.is_pilihan,
+            peminatanKode: sesiUpdated.mataKuliah?.kode_peminatan,
+            dosenList: (sesiUpdated.dosens || []).map(d => ({ id: d.id, nama: d.nama }))
+          };
+          const infoBaru = `${sesiUpdated.hari} ${sesiUpdated.jam_mulai}-${sesiUpdated.jam_selesai} (${sesiUpdated.ruangan?.kode || ruang || '-'})`;
+          await notifikasiService.catatPerubahanSlot({
+            periode: activePeriode,
+            sesi: formatSesiObj,
+            lama: infoLama,
+            baru: infoBaru,
+            aktor: req.user?.username || 'Admin Akademik'
+          });
+        }
+      } catch (notifErr) {
+        console.warn('[revisiJadwal] Gagal mencatat notifikasi:', notifErr.message);
+      }
     }
     const hasil = JadwalModel.updateSesi(id, parsed.data) || { totalKonflik: 0, konflik: [], status: 'Terpublikasi' };
     const msg = hasil.totalKonflik > 0
@@ -265,6 +310,17 @@ exports.publishJadwal = async (req, res) => {
     const active = await getActivePeriodeRecord();
     if (active?.id) {
       await db.PeriodeJadwal.update({ status: 'Terpublikasi', published_at: new Date() }, { where: { id: active.id } });
+      try {
+        const versi = await notifikasiService.versiPublikasiBerikutnya(active.id);
+        const jumlahSesi = (await db.JadwalSesi.count({ where: { periode_id: active.id } })) || data.jadwal.length;
+        await notifikasiService.catatPublikasi({
+          periode: active,
+          versi,
+          jumlahSesi
+        });
+      } catch (notifErr) {
+        console.warn('[publishJadwal] Gagal mencatat notifikasi publikasi:', notifErr.message);
+      }
     }
     const okMsg = 'Jadwal perkuliahan bebas bentrok berhasil dipublikasikan.';
     return res.json({
@@ -601,7 +657,11 @@ exports.simpanPreferensiDosen = async (req, res) => {
   }
 
   try {
-    const { id, dosenId, dosenNama, hariOff, preferensiWaktu, alasan } = parsed.data;
+    const { id, dosenId, dosenNama, hariOff, preferensiWaktu } = parsed.data;
+    const alasan = sanitizeText(parsed.data.alasan);
+    if (alasan.length < 3) {
+      return res.status(400).json({ sukses: false, pesan: 'Alasan minimal 3 karakter setelah sanitasi.' });
+    }
     let targetDosen = null;
     if (dosenId) targetDosen = await db.Dosen.findByPk(dosenId);
     if (!targetDosen && dosenNama) targetDosen = await db.Dosen.findOne({ where: { nama: dosenNama } });
@@ -629,6 +689,18 @@ exports.simpanPreferensiDosen = async (req, res) => {
     }
 
     const softConstraints = ConstraintModel.updateDosenPreference(targetDosen.nama, hariOff || 'Jumat', alasan);
+
+    // Catat notifikasi ke database PostgreSQL
+    try {
+      await notifikasiService.catatPreferensi({
+        dosen: targetDosen,
+        hariOff: hariOff || 'Jumat',
+        alasan
+      });
+    } catch (notifErr) {
+      console.warn('[simpanPreferensiDosen] Gagal mencatat notifikasi:', notifErr.message);
+    }
+
     return res.json({
       sukses: true,
       pesan: `Preferensi mengajar untuk ${targetDosen.nama} berhasil disimpan ke database.`,
@@ -675,15 +747,134 @@ exports.toggleConstraint = async (req, res) => {
   }
 };
 
+async function syncScheduleToDatabase(jadwalList) {
+  if (!db || !db.sequelize || !Array.isArray(jadwalList) || jadwalList.length === 0) return;
+  try {
+    await db.sequelize.authenticate();
+  } catch {
+    return;
+  }
+
+  try {
+    const [dbMatkuls, dbRuangans, dbDosens, dbPeriodes] = await Promise.all([
+      db.MataKuliah.findAll(),
+      db.Ruangan.findAll(),
+      db.Dosen.findAll(),
+      db.PeriodeJadwal.findAll({ order: [['id', 'DESC']] })
+    ]);
+
+    const activePeriodeId = dbPeriodes[0]?.id || 1;
+
+    const mkMap = new Map();
+    dbMatkuls.forEach(m => {
+      mkMap.set(String(m.kode).toUpperCase(), m.id);
+      mkMap.set('TI26' + String(m.kode).slice(2).toUpperCase(), m.id);
+    });
+
+    const roomMap = new Map();
+    dbRuangans.forEach(r => {
+      roomMap.set(String(r.kode).toUpperCase(), r.id);
+    });
+
+    const dosenMap = new Map();
+    dbDosens.forEach(d => {
+      if (d.inisial) dosenMap.set(String(d.inisial).toUpperCase(), d.id);
+    });
+
+    await db.sequelize.transaction(async (t) => {
+      const oldSesis = await db.JadwalSesi.findAll({
+        where: { periode_id: activePeriodeId },
+        attributes: ['id'],
+        transaction: t
+      });
+      const oldIds = oldSesis.map(s => s.id);
+
+      if (oldIds.length > 0) {
+        await db.JadwalDosen.destroy({
+          where: { jadwal_sesi_id: oldIds },
+          transaction: t
+        });
+        await db.JadwalSesi.destroy({
+          where: { id: oldIds },
+          transaction: t
+        });
+      }
+
+      const newSesiRows = [];
+      const newPivotRows = [];
+
+      for (let i = 0; i < jadwalList.length; i++) {
+        const item = jadwalList[i];
+        const newId = i + 1;
+        item.id = newId;
+
+        const mkId = mkMap.get(String(item.kodeMatkul).toUpperCase()) || dbMatkuls[0]?.id || 1;
+        const roomId = roomMap.get(String(item.ruang).toUpperCase()) || null;
+
+        newSesiRows.push({
+          id: newId,
+          periode_id: activePeriodeId,
+          mata_kuliah_id: mkId,
+          ruangan_id: roomId,
+          hari: item.hari || 'Senin',
+          jam_mulai: item.jamMulai || '07:00',
+          jam_selesai: item.jamSelesai || '08:40',
+          kelas: item.kelas || 'A',
+          is_pilihan: Boolean(item.isPilihan),
+          is_lab_valid: item.isLabValid !== false,
+          melewati_istirahat: Boolean(item.melewatiIstirahat),
+          created_at: new Date(),
+          updated_at: new Date()
+        });
+
+        const inisials = (item.dosenInisial || '').split(';').map(x => x.trim().toUpperCase()).filter(Boolean);
+        const isTeam = inisials.length > 1;
+
+        inisials.forEach(ini => {
+          const dId = dosenMap.get(ini);
+          if (dId) {
+            newPivotRows.push({
+              jadwal_sesi_id: newId,
+              dosen_id: dId,
+              is_team_teaching: isTeam,
+              created_at: new Date(),
+              updated_at: new Date()
+            });
+          }
+        });
+      }
+
+      if (newSesiRows.length > 0) {
+        await db.JadwalSesi.bulkCreate(newSesiRows, { transaction: t });
+      }
+      if (newPivotRows.length > 0) {
+        await db.JadwalDosen.bulkCreate(newPivotRows, { transaction: t });
+      }
+
+      await db.PeriodeJadwal.update({
+        generated_at: new Date()
+      }, {
+        where: { id: activePeriodeId },
+        transaction: t
+      });
+    });
+  } catch (err) {
+    console.error('[Sync DB Error]:', err.message);
+  }
+}
+
 exports.generate = async (req, res) => {
   try {
     const hasCustomPayload = req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0;
     const solverOutput = await aiSolverService.generateSchedule({
       payload: hasCustomPayload ? req.body : undefined
     });
-    const baseResult = JadwalModel.generateAI();
+    
+    // Sinkronkan jadwal baru ke PostgreSQL dan memory model
+    await syncScheduleToDatabase(solverOutput.jadwal);
+    const baseResult = JadwalModel.generateAI(solverOutput.jadwal);
     const totalKonflik = solverOutput.konflik.length;
-    const status = totalKonflik === 0 ? 'Terpublikasi' : 'Generated (Konflik)';
+    const status = totalKonflik === 0 ? 'Terpublikasi' : 'Draft (Perlu Revisi)';
 
     const result = {
       ...baseResult,
@@ -798,10 +989,12 @@ exports.backupPostgres = (req, res) => {
 const simpanPrakrsSchema = z.object({
   semester: z.coerce.number().int().min(1).max(8),
   kodePeminatan: z.enum(['SE', 'NS']).optional(),
-  prefKelas: z.enum(['A', 'B', 'C', 'D', 'E', 'F']).optional(),
+  prefKelas: z.string().max(20).optional(),
   prefWaktu: z.string().max(15).optional(),
-  kodeMatkulList: z.array(z.string().trim().min(5).max(8)).min(1, 'Minimal 1 mata kuliah harus dipilih'),
-  variasiIndex: z.coerce.number().int().min(0).max(20).optional()
+  kodeMatkulList: z.array(z.string().trim().min(2).max(10)).optional(),
+  variasiIndex: z.coerce.number().int().min(0).max(20).optional(),
+  kelasPerMatkul: z.record(z.string()).optional(),
+  selectedSesis: z.array(z.any()).optional()
 });
 
 exports.simpanPrakrs = async (req, res) => {
@@ -813,7 +1006,7 @@ exports.simpanPrakrs = async (req, res) => {
     });
   }
 
-  const { semester, kodePeminatan, prefKelas, prefWaktu, kodeMatkulList, variasiIndex } = parsed.data;
+  const { semester, kodePeminatan, prefKelas, prefWaktu, kodeMatkulList, variasiIndex, kelasPerMatkul, selectedSesis } = parsed.data;
   const accessErr = await validatePraKrsAccess();
   if (accessErr) {
     return res.status(403).json({
@@ -825,20 +1018,38 @@ exports.simpanPrakrs = async (req, res) => {
   if (parityErr) {
     return res.status(422).json({ sukses: false, pesan: parityErr });
   }
-  const rekomendasi = JadwalModel.rekomendasiPraKrs({
-    kodeMatkulList,
-    prefKelas: prefKelas || 'B',
-    prefHari: 'Semua',
-    prefWaktu: prefWaktu || 'Semua',
-    variasiIndex: variasiIndex || 0
-  });
+
+  let rekomendasi;
+  if (Array.isArray(selectedSesis) && selectedSesis.length > 0) {
+    const totalSks = selectedSesis.reduce((sum, s) => sum + (Number(s.sks) || 0), 0);
+    const calculatedKelasPerMatkul = { ...(kelasPerMatkul || {}) };
+    selectedSesis.forEach(s => {
+      const k = s.kodeMatkul || s.kode;
+      if (k && s.kelas) calculatedKelasPerMatkul[k] = s.kelas;
+    });
+    rekomendasi = {
+      rekomendasiSesi: selectedSesis,
+      totalSks,
+      zeroClash: true
+    };
+  } else {
+    rekomendasi = JadwalModel.rekomendasiPraKrs({
+      kodeMatkulList: kodeMatkulList || [],
+      prefKelas: prefKelas || 'B',
+      prefHari: 'Semua',
+      prefWaktu: prefWaktu || 'Semua',
+      variasiIndex: variasiIndex || 0,
+      kelasPerMatkul: kelasPerMatkul || {}
+    });
+  }
 
   if (req.user?.username) {
     JadwalModel.setSavedPrakrs(req.user.username, {
       ...rekomendasi,
       semester,
       kodePeminatan: kodePeminatan || 'SE',
-      prefKelas: prefKelas || 'B'
+      prefKelas: prefKelas || 'B',
+      kelasPerMatkul: kelasPerMatkul || {}
     });
 
     if (req.user.role === 'mahasiswa' && req.user.refId) {
@@ -852,6 +1063,35 @@ exports.simpanPrakrs = async (req, res) => {
         );
       } catch (dbErr) {
         console.warn('[SimpanPraKRS] Gagal update Mahasiswa di DB:', dbErr.message);
+      }
+    }
+
+    if (db.MahasiswaPrakrs) {
+      try {
+        const mhsId = req.user.role === 'mahasiswa' ? req.user.refId : null;
+        const nimKey = req.user.username;
+        const payloadPrakrs = {
+          mahasiswa_id: mhsId,
+          nim: nimKey,
+          semester: Math.min(semester, 8),
+          kode_peminatan: kodePeminatan || 'SE',
+          pref_kelas: prefKelas || 'Campuran',
+          kelas_per_matkul: kelasPerMatkul || {},
+          rekomendasi_sesi: rekomendasi.rekomendasiSesi || [],
+          total_sks: rekomendasi.totalSks || 0
+        };
+
+        const existingPrakrs = await db.MahasiswaPrakrs.findOne({
+          where: mhsId ? { [db.Sequelize.Op.or]: [{ mahasiswa_id: mhsId }, { nim: nimKey }] } : { nim: nimKey }
+        });
+
+        if (existingPrakrs) {
+          await existingPrakrs.update(payloadPrakrs);
+        } else {
+          await db.MahasiswaPrakrs.create(payloadPrakrs);
+        }
+      } catch (prakrsErr) {
+        console.warn('[SimpanPraKRS] Gagal persistensi MahasiswaPrakrs di DB:', prakrsErr.message);
       }
     }
   }
@@ -1051,4 +1291,82 @@ exports.chatAssistant = async (req, res) => {
       pesan: 'Tidak dapat terhubung ke layanan Asisten AI saat ini. Silakan periksa koneksi atau coba lagi nanti.'
     });
   }
+};
+
+
+exports.backupPostgres = (req, res) => {
+  const dosens = MasterModel.getDosen();
+  const matkuls = MasterModel.getMatkulForMahasiswa(5, 'ALL') || [];
+  const ruangans = MasterModel.getRuangan();
+  const jadwals = JadwalModel.getAll();
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+
+  let sqlDump = `-- ====================================================================\n`;
+  sqlDump += `-- Jadwalin PostgreSQL Database Backup Dump\n`;
+  sqlDump += `-- Database: jadwalin_db | Generated: ${new Date().toISOString()}\n`;
+  sqlDump += `-- Engine: PostgreSQL 16 Relational Schema\n`;
+  sqlDump += `-- ====================================================================\n\n`;
+  sqlDump += `BEGIN;\n\n`;
+
+  // 1. Dosen
+  sqlDump += `-- Table: dosens\n`;
+  sqlDump += `CREATE TABLE IF NOT EXISTS dosens (\n`;
+  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
+  sqlDump += `  nama VARCHAR(150) NOT NULL,\n`;
+  sqlDump += `  inisial VARCHAR(10),\n`;
+  sqlDump += `  nidn VARCHAR(30),\n`;
+  sqlDump += `  keahlian VARCHAR(150),\n`;
+  sqlDump += `  beban_sks INTEGER DEFAULT 12,\n`;
+  sqlDump += `  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP\n`;
+  sqlDump += `);\n\n`;
+
+  dosens.forEach(d => {
+    const namaSafe = (d.nama || '').replace(/'/g, "''");
+    const keahlianSafe = (d.keahlian || '').replace(/'/g, "''");
+    sqlDump += `INSERT INTO dosens (nama, inisial, nidn, keahlian, beban_sks) VALUES ('${namaSafe}', '${d.inisial || ''}', '${d.nidn || ''}', '${keahlianSafe}', ${d.bebanSks || 12});\n`;
+  });
+
+  // 2. Ruangan
+  sqlDump += `\n-- Table: ruangans\n`;
+  sqlDump += `CREATE TABLE IF NOT EXISTS ruangans (\n`;
+  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
+  sqlDump += `  kode VARCHAR(30) NOT NULL UNIQUE,\n`;
+  sqlDump += `  nama VARCHAR(150) NOT NULL,\n`;
+  sqlDump += `  gedung VARCHAR(10),\n`;
+  sqlDump += `  kapasitas INTEGER DEFAULT 40,\n`;
+  sqlDump += `  tipe VARCHAR(50)\n`;
+  sqlDump += `);\n\n`;
+
+  ruangans.forEach(r => {
+    const namaSafe = (r.nama || '').replace(/'/g, "''");
+    sqlDump += `INSERT INTO ruangans (kode, nama, gedung, kapasitas, tipe) VALUES ('${r.kode}', '${namaSafe}', '${r.gedung || 'F4'}', ${r.kapasitas || 40}, '${r.tipe || 'Reguler'}') ON CONFLICT (kode) DO NOTHING;\n`;
+  });
+
+  // 3. Jadwal Perkuliahan
+  sqlDump += `\n-- Table: jadwal_sesis\n`;
+  sqlDump += `CREATE TABLE IF NOT EXISTS jadwal_sesis (\n`;
+  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
+  sqlDump += `  kode_matkul VARCHAR(20),\n`;
+  sqlDump += `  mata_kuliah VARCHAR(150) NOT NULL,\n`;
+  sqlDump += `  kelas VARCHAR(10),\n`;
+  sqlDump += `  sks INTEGER DEFAULT 3,\n`;
+  sqlDump += `  dosen VARCHAR(150),\n`;
+  sqlDump += `  ruang VARCHAR(50),\n`;
+  sqlDump += `  hari VARCHAR(20),\n`;
+  sqlDump += `  jam_mulai VARCHAR(10),\n`;
+  sqlDump += `  jam_selesai VARCHAR(10),\n`;
+  sqlDump += `  jenis VARCHAR(30)\n`;
+  sqlDump += `);\n\n`;
+
+  jadwals.forEach(j => {
+    const mkSafe = (j.mataKuliah || '').replace(/'/g, "''");
+    const dosenSafe = (j.dosen || '').replace(/'/g, "''");
+    sqlDump += `INSERT INTO jadwal_sesis (kode_matkul, mata_kuliah, kelas, sks, dosen, ruang, hari, jam_mulai, jam_selesai, jenis) VALUES ('${j.kodeMatkul || 'TI261'}', '${mkSafe}', '${j.kelas}', ${j.sks}, '${dosenSafe}', '${j.ruang}', '${j.hari}', '${j.jamMulai}', '${j.jamSelesai}', '${j.jenis}');\n`;
+  });
+
+  sqlDump += `\nCOMMIT;\n`;
+
+  res.setHeader('Content-Type', 'application/sql');
+  res.setHeader('Content-Disposition', `attachment; filename="jadwalin_postgres_backup_${timestamp}.sql"`);
+  return res.send(sqlDump);
 };
