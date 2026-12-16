@@ -1,0 +1,179 @@
+@startuml Class_Diagram_Jadwalin
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+title Class Diagram — Model Domain Sistem Jadwalin (Sequelize ORM)
+
+class User {
+  + id : INTEGER <<PK>>
+  + username : STRING(50) <<UQ>>
+  + password_hash : STRING(255)
+  + role : STRING(20)
+  + ref_id : INTEGER <<FK>>
+  --
+  + validPassword(pwd) : Boolean
+  # hashPasswordHook() : void
+}
+
+class Mahasiswa {
+  + id : INTEGER <<PK>>
+  + nim : STRING(20) <<UQ>>
+  + nama : STRING(150)
+  + angkatan : INTEGER
+  + semester_aktif : INTEGER
+  + kode_peminatan : STRING(10)
+}
+
+class MahasiswaPrakrs {
+  + id : INTEGER <<PK>>
+  + mahasiswa_id : INTEGER <<FK>>
+  + nim : STRING(20) <<UQ>>
+  + semester : INTEGER
+  + kode_peminatan : STRING(10)
+  + pref_kelas : STRING(20)
+  + kelas_per_matkul : JSONB
+  + rekomendasi_sesi : JSONB
+  + total_sks : INTEGER
+}
+
+class Dosen {
+  + id : INTEGER <<PK>>
+  + inisial : STRING(10) <<UQ>>
+  + nidn : STRING(30)
+  + nama : STRING(150)
+  + keahlian : STRING(255)
+  + beban_sks_max : INTEGER
+}
+
+class ConstraintSoft {
+  + id : INTEGER <<PK>>
+  + dosen_id : INTEGER <<FK>>
+  + hari_off : STRING(20)
+  + preferensi_waktu : STRING(50)
+  + alasan : TEXT
+  + is_accommodated : BOOLEAN
+}
+
+class ConstraintHard {
+  + id : INTEGER <<PK>>
+  + kode : STRING(20) <<UQ>>
+  + nama : STRING(100)
+  + deskripsi : TEXT
+  + is_active : BOOLEAN
+}
+
+class MataKuliah {
+  + id : INTEGER <<PK>>
+  + kode : STRING(20) <<UQ>>
+  + nama : STRING(150)
+  + sks : INTEGER
+  + semester : INTEGER
+  + kategori : STRING(50)
+  + jenis : STRING(20)
+  + kode_peminatan : STRING(10)
+  + semester_penawaran : STRING(20)
+}
+
+class Ruangan {
+  + id : INTEGER <<PK>>
+  + kode : STRING(20) <<UQ>>
+  + nama : STRING(100)
+  + gedung : STRING(20)
+  + tipe : STRING(50)
+  + kapasitas : INTEGER
+}
+
+class PeriodeJadwal {
+  + id : INTEGER <<PK>>
+  + nama : STRING(100)
+  + tahun_akademik : STRING(20)
+  + semester_tipe : STRING(20)
+  + status : STRING(20)
+  + generated_at : DATE
+  + published_at : DATE
+  + generated_by : STRING(100)
+}
+
+class JadwalSesi {
+  + id : INTEGER <<PK>>
+  + periode_id : INTEGER <<FK>>
+  + mata_kuliah_id : INTEGER <<FK>>
+  + ruangan_id : INTEGER <<FK>>
+  + hari : STRING(20)
+  + jam_mulai : STRING(10)
+  + jam_selesai : STRING(10)
+  + kelas : STRING(10)
+  + is_pilihan : BOOLEAN
+  + is_lab_valid : BOOLEAN
+  + melewati_istirahat : BOOLEAN
+}
+
+class JadwalDosen {
+  + id : INTEGER <<PK>>
+  + jadwal_sesi_id : INTEGER <<FK>>
+  + dosen_id : INTEGER <<FK>>
+  + is_team_teaching : BOOLEAN
+}
+
+class Notifikasi {
+  + id : INTEGER <<PK>>
+  + periode_id : INTEGER <<FK>>
+  + target_role : STRING(20)
+  + target_ref_id : INTEGER
+  + judul : STRING(150)
+  + isi : TEXT
+  + is_read : BOOLEAN
+}
+
+class KonflikLog {
+  + id : INTEGER <<PK>>
+  + periode_id : INTEGER <<FK>>
+  + tipe : STRING(50)
+  + kode_constraint : STRING(20)
+  + deskripsi : TEXT
+  + saran_perbaikan : TEXT
+  + is_resolved : BOOLEAN
+}
+
+class AiSolverService <<service>> {
+  + DEFAULT_SLOT_WAKTU : Array
+  --
+  + buildSolverPayload(opt) : Object
+  + buildPrompt(payload) : String
+  + callGeminiApi(prompt) : JSON
+  + validateGeneratedSchedule() : Object
+  + solveDeterministicFallback() : Array
+  + generateSchedule(opt) : Object
+}
+
+class NotifikasiService <<service>> {
+  + catatPerubahanSlot(ctx) : int
+  + catatPublikasi(ctx) : int
+  + catatPreferensi(ctx) : int
+  + daftarUntukPengguna(u) : Array
+  + tandaiDibaca(id) : Boolean
+  + tandaiSemuaDibaca(u) : int
+}
+
+Mahasiswa "1" -- "0..1" MahasiswaPrakrs
+User "0..1" -- "0..1" Mahasiswa
+User "0..1" -- "0..1" Dosen
+Dosen "1" -- "0..*" ConstraintSoft
+Dosen "1" -- "0..*" JadwalDosen : mengajar
+MataKuliah "1" -- "0..*" JadwalSesi
+Ruangan "1" -- "0..*" JadwalSesi : menempati
+PeriodeJadwal "1" -- "0..*" JadwalSesi : memiliki
+JadwalSesi "1" -- "1..*" JadwalDosen
+PeriodeJadwal "1" -- "0..*" Notifikasi
+PeriodeJadwal "1" -- "0..*" KonflikLog : mencatat konflik
+
+AiSolverService ..> ConstraintSoft : <<use>>
+AiSolverService ..> ConstraintHard : <<use>>
+AiSolverService ..> KonflikLog : <<log>>
+NotifikasiService ..> Notifikasi : <<persist>>
+@enduml

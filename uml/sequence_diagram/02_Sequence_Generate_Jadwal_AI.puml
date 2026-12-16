@@ -1,0 +1,55 @@
+@startuml 02_Sequence_Generate_Jadwal_AI
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+autonumber
+title Sequence Diagram — Generate Jadwal Otomatis (AI Solver Gemini & Fallback)
+
+participant "Browser\n(Admin Akademik)" as Admin
+participant "ApiRouter\n(JWT + RBAC)" as Router
+participant "ApiController" as Ctrl
+participant "AiSolverService" as AI
+participant "Google Gemini\nAPI (v1beta)" as Gemini
+database "Sequelize ORM\n& PostgreSQL" as DB
+
+Admin -> Router : POST /api/generate (periodeId, options)
+activate Admin
+activate Router
+Router -> Ctrl : verifyToken + authorizeRole('admin') -> generate()
+deactivate Router
+activate Ctrl
+
+Ctrl -> DB : Ambil Data Master, Hard & Soft Constraints
+activate DB
+DB --> Ctrl : masterData, constraints
+deactivate DB
+
+Ctrl -> AI : generateSchedule(payload)
+activate AI
+AI -> AI : buildSolverPayload() & buildPrompt()
+AI -> Gemini : HTTPS POST generateContent(prompt)
+activate Gemini
+Gemini --> AI : JSON jadwal kandidat / timeout error
+deactivate Gemini
+
+alt Gemini API Sukses & Valid Zod
+  AI -> AI : geminiOutputSchema.parse() & validateGeneratedSchedule()
+else API Gagal / Tidak Valid
+  AI -> AI : solveDeterministicFallback(payload)
+end
+
+AI --> Ctrl : hasilJadwal + evaluasi + konflikList
+deactivate AI
+
+Ctrl -> DB : Simpan JadwalSesi, JadwalDosen, KonflikLog (Draft)
+activate DB
+DB --> Ctrl : commit transaksi sukses
+deactivate DB
+
+Ctrl --> Admin : 200 OK (jadwal Draft, metrik konflik & preferensi)
+deactivate Ctrl
+deactivate Admin
+@enduml

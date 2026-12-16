@@ -1,0 +1,46 @@
+@startuml 01_Sequence_Login_JWT_RBAC
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+autonumber
+title Sequence Diagram — Login, Autentikasi JWT & Otorisasi RBAC
+
+participant "Browser\n(Pengguna)" as Browser
+participant "Express Router\n& Auth/RBAC" as Router
+participant "AuthController" as Ctrl
+participant "User Model\n(Sequelize)" as Model
+database "PostgreSQL\n(jadwalin_db)" as DB
+
+Browser -> Router : POST /api/auth/login (username, password)
+activate Browser
+activate Router
+Router -> Ctrl : login(req, res)
+activate Ctrl
+Ctrl -> Model : User.findOne({ where: { username } })
+activate Model
+Model -> DB : SELECT * FROM users WHERE username = $1
+activate DB
+DB --> Model : record user / null
+deactivate DB
+Model --> Ctrl : user.validPassword(password) [bcrypt]
+deactivate Model
+
+alt Kredensial Valid
+  Ctrl -> Ctrl : jwt.sign(payload, JWT_SECRET, 7d)
+  Ctrl --> Browser : Set-Cookie: jwt (HttpOnly) + 200 OK (redirect role)
+else Kredensial Salah
+  Ctrl --> Browser : 401 Unauthorized (Kredensial tidak valid)
+end
+deactivate Ctrl
+deactivate Router
+
+Browser -> Router : GET /{role}/dashboard (Cookie: jwt)
+activate Router
+Router -> Router : verifyToken() & authorizeRole(role)
+Router --> Browser : 200 OK Render EJS Dashboard / 403 Forbidden
+deactivate Router
+deactivate Browser
+@enduml

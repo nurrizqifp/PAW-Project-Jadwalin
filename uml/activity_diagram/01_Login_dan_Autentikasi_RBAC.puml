@@ -1,0 +1,30 @@
+@startuml 01_Login_dan_Autentikasi_RBAC
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+title Activity Diagram — Login & Autentikasi JWT + RBAC
+
+|Pengguna|
+start
+repeat
+  :Buka halaman /login & isi username + kata sandi;
+  :Tekan tombol Masuk;
+|Sistem Express (Auth & RBAC)|
+  :Validasi format input POST /api/auth/login;
+|Database PostgreSQL|
+  :Cari akun di tabel users berdasarkan username;
+|Sistem Express (Auth & RBAC)|
+backward:Tampilkan pesan kesalahan 401;
+repeat while (Akun ada & bcrypt cocok?) is (Tidak) not (Ya)
+
+|Sistem Express (Auth & RBAC)|
+:Buat token JWT (7 hari) & set Cookie HttpOnly;
+:Verifikasi role RBAC (admin / dosen / mahasiswa);
+
+|Pengguna|
+:Tampilkan Dashboard sesuai peran pengguna;
+stop
+@enduml

@@ -1,0 +1,44 @@
+@startuml Component_Diagram_Jadwalin
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam linetype ortho
+title Component Diagram — Sistem Penjadwalan Kuliah Cerdas (Jadwalin)
+
+package "Aplikasi Web Jadwalin" <<system>> {
+  component "Presentation & Views (EJS)\nviews/public, auth, mahasiswa,\ndosen, admin, layouts, partials\nStatic Assets (public/ + Tailwind)" as Views
+  component "Express Router & App Entry\napp.js, routes/index.js\nroutes/web.js & routes/api.js\nSub-Routes: auth, jadwal, constraints, notifikasi" as Router
+  component "Security & Logger Middleware\nmiddlewares/auth.js (JWT Cookie/Bearer)\nmiddlewares/rbac.js (Role Guard)\nmiddlewares/logger.js (HTTP Log)" as MW
+
+  component "Portal & Auth Controllers\npublicController, authController\nmahasiswaController, dosenController\nadminController, homeController\nbaseDataHelper.js" as CtrlWeb
+  component "API & Domain Controllers\napiController.js (CRUD Master, Pra-KRS, AI)\njadwalController.js (Daftar, Revisi, Publish)\nconstraintController.js (Hard & Soft)\nnotifikasiController.js" as CtrlApi
+  component "Validation & Utilities\nZod v4 Request & AI Schema Validation\nutils/helpers.js & utils/sanitize.js\nbcryptjs Password Hashing\nconfig/ (index, config, database)" as Utils
+
+  component "AI Solver Service\nservices/aiSolverService.js\nbuildSolverPayload(), buildPrompt()\ncallGeminiApi() + validateGeneratedSchedule()\nsolveDeterministicFallback()" as AI
+  component "Notifikasi Service\nservices/notifikasiService.js\ncatatPerubahanSlot(), catatPublikasi()\ncatatPreferensi(), versiPublikasi()\ndaftarUntukPengguna(), tandaiDibaca()" as Notif
+  component "Sequelize ORM & Models\nmodels/index.js + 13 Entity Models\n(User, Dosen, Mahasiswa, MataKuliah,\nRuangan, PeriodeJadwal, JadwalSesi, dll.)\nFallback: master/jadwal/constraintModel.js" as ORM
+}
+
+cloud "Google Gemini API\nREST API v1beta (HTTPS/JSON)\nGenerasi Jadwal Kuliah Otomatis" as Gemini <<external service>>
+artifact "Log & Backup Storage\nlogs/logger.md (Request Audit Log)\nBackup Dump PostgreSQL" as Logs
+database "PostgreSQL (jadwalin_db)\n13 Tabel Relasional + Foreign Keys\nMigrations & Seeders (Sequelize CLI)\nDriver pg (TCP Port 5432)" as PG
+
+Router ..> Views : <<render>>
+Router ..> MW : <<use>>
+Router ..> CtrlWeb : <<dispatch web>>
+Router ..> CtrlApi : <<dispatch api>>
+CtrlWeb ..> Views : <<render EJS>>
+CtrlApi ..> Utils : <<validate>>
+CtrlApi ..> AI : <<invoke solver>>
+CtrlApi ..> Notif : <<notify>>
+CtrlApi ..> ORM : <<CRUD>>
+Utils ..> ORM : <<config>>
+Notif ..> ORM : <<persist>>
+
+AI ..> Gemini : <<HTTPS JSON>>
+MW ..> Logs : <<write logs>>
+ORM ..> PG : <<SQL / pg>>
+@enduml

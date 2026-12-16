@@ -1,0 +1,36 @@
+@startuml 06_Revisi_dan_Publikasi_Jadwal
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+title Activity Diagram — Revisi Slot, Publikasi Jadwal & Notifikasi
+
+|Admin Akademik|
+start
+repeat
+  :Buka /admin/jadwal & tinjau daftar sesi + konflik;
+  if (Perlu revisi slot sesi?) then (Ya)
+|JadwalController & NotifikasiService|
+    :Proses POST /api/jadwal/revisi & hitung ulang konflik;
+|Database PostgreSQL|
+    :Update jadwal_sesis, konflik_logs & catat notifikasi;
+  else (Tidak)
+  endif
+|Admin Akademik|
+  :Tekan tombol Publikasikan Jadwal;
+|JadwalController & NotifikasiService|
+backward:Tampilkan peringatan: selesaikan konflik terlebih dahulu;
+repeat while (Total konflik Hard = 0?) is (Tidak) not (Ya)
+
+|Database PostgreSQL|
+:Update status periode = 'Terpublikasi' & published_at;
+
+|JadwalController & NotifikasiService|
+:Broadcast notifikasi publikasi ke Admin, Dosen & Mahasiswa;
+
+|Admin Akademik|
+:Tampilkan status jadwal resmi terpublikasi;
+stop
+@enduml

@@ -1,0 +1,52 @@
+@startuml Architecture_Diagram_Jadwalin
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam linetype ortho
+title Architecture Diagram — Sistem Penjadwalan Kuliah Cerdas (Jadwalin)
+
+package "1. Client Tier (Web Browser)" {
+  rectangle "Publik / Tamu\nBeranda, Jadwal Publik,\nInfo Sistem, Login" as C_Pub
+  rectangle "Mahasiswa\nDashboard, Jadwal Kuliah,\nSimulasi Pra-KRS, Notifikasi" as C_Mhs
+  rectangle "Dosen\nDashboard, Jadwal Mengajar,\nPreferensi Soft Constraint" as C_Dsn
+  rectangle "Admin Akademik\nData Master, Constraints,\nGenerate AI, Revisi & Publikasi" as C_Adm
+}
+
+package "2. Application Server Tier (Node.js + Express.js v5 MVC)" {
+  rectangle "Express Global Middleware & Security Pipeline\nSecurity Headers (CSP, X-Frame-Options: DENY, nosniff) | JSON/URL Parser (16kb)\nCookie Parser | Request Logger | Auth JWT & RBAC" as MW
+  rectangle "Web Router & EJS Views\nroutes/web.js + Tailwind CSS\nSSR: public/, auth/, mahasiswa/,\ndosen/, admin/, errors/" as Web
+  rectangle "MVC Controllers & Validation\npublic, auth, mahasiswa, dosen, admin,\napi, jadwal, constraint, notifikasi\nValidasi Skema Zod v4 & Sanitize" as Ctrl
+  rectangle "REST API Router (/api/*)\nroutes/api.js + Modular Sub-Routes\n(/auth, /jadwal, /constraints, /notifikasi)\nJSON Response & Auth Guard" as Api
+  rectangle "AI Solver Service (aiSolverService.js)\nbuildSolverPayload() & buildPrompt()\nValidasi Hard/Soft Constraint (HC-01..03)\nValidasi Output Zod (geminiOutputSchema)\nsolveDeterministicFallback() jika API gagal" as AI
+  rectangle "Notifikasi Service (notifikasiService.js)\ncatatPerubahanSlot() & catatPublikasi()\ncatatPreferensi() & versiPublikasi()\nBroadcast Per-Penerima (Admin, Dosen, Mhs)\nStatus Baca (daftar, tandaiDibaca, read-all)" as Notif
+  rectangle "Data Access Layer (Sequelize ORM v6)\n13 Model Relasional: User, Dosen, Mahasiswa,\nMataKuliah, Ruangan, PeriodeJadwal, JadwalSesi,\nJadwalDosen, ConstraintHard/Soft, KonflikLog,\nNotifikasi, MahasiswaPrakrs + Memory Fallback" as ORM
+}
+
+package "3. Data, Storage & External Services Tier" {
+  cloud "Google Gemini API (External HTTPS)\ngenerativelanguage.googleapis.com/v1beta\nGenerasi Jadwal Kuliah Cerdas (JSON)\nTimeout 45s + Validasi Skema Zod" as Gemini
+  folder "File System Storage (Local)\nlogs/logger.md (Tabel Log HTTP Request)\npublic/ (Static CSS, JS, Assets)\nExport Backup PostgreSQL" as FS
+  database "PostgreSQL Database (jadwalin_db)\n13 Tabel Relasional + Migrations & Seeders\npg driver + Transaksi ACID Sequelize\nDataset Riil TI UMY (Gedung F4 & F6)" as PG
+}
+
+C_Pub <--> MW : HTTPS
+C_Mhs <--> MW : HTTPS + JWT
+C_Dsn <--> MW : HTTPS + JWT
+C_Adm <--> MW : HTTPS + JWT
+
+MW --> Web : Web Routes
+MW --> Api : API Routes
+Web <--> Ctrl
+Api <--> Ctrl
+
+Ctrl --> AI : Generate Jadwal
+Ctrl --> Notif : Catat & Baca
+Ctrl --> ORM : CRUD / Query
+Notif --> ORM
+
+AI <--> Gemini : HTTPS POST (JSON)
+MW ..> FS : Log HTTP & Backup
+ORM <--> PG : SQL / TCP 5432
+@enduml

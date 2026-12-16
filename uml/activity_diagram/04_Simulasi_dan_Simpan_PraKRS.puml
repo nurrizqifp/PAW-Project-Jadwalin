@@ -1,0 +1,35 @@
+@startuml 04_Simulasi_dan_Simpan_PraKRS
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+title Activity Diagram — Simulasi Rekomendasi & Simpan Pra-KRS
+
+|Mahasiswa|
+start
+:Buka /mahasiswa/prakrs & pilih Semester, Peminatan, Kelas;
+
+|Sistem (ApiController)|
+:Terima POST /api/jadwal/prakrs;
+
+|Database PostgreSQL|
+:Ambil jadwal_sesis pada periode aktif;
+
+|Sistem (ApiController)|
+:Susun rekomendasi sesi bebas bentrok & hitung total SKS;
+
+|Mahasiswa|
+:Tinjau hasil simulasi jadwal Pra-KRS;
+if (Simpan rencana Pra-KRS?) then (Ya)
+|Sistem (ApiController)|
+  :Proses POST /api/jadwal/prakrs/simpan;
+|Database PostgreSQL|
+  :Upsert data ke tabel mahasiswa_prakrs;
+|Mahasiswa|
+  :Tampilkan konfirmasi Pra-KRS tersimpan;
+else (Tidak)
+endif
+stop
+@enduml

@@ -1,0 +1,87 @@
+@startuml Use_Case_Jadwalin
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam packageStyle rectangle
+
+title Use Case Diagram — Sistem Penjadwalan Kuliah Cerdas (Jadwalin)
+
+actor "Publik / Tamu" as Publik
+actor "Mahasiswa" as Mhs
+actor "Dosen" as Dosen
+actor "Admin Akademik" as Admin
+
+rectangle "Sistem Jadwalin (TI UMY)" {
+  usecase "Lihat Beranda &\nInfo Sistem" as UC_Beranda
+  usecase "Lihat Jadwal Publik\n(Terpublikasi)" as UC_JadwalPub
+  usecase "Lihat Dashboard &\nJadwal Kuliah" as UC_MhsJadwal
+  usecase "Simulasi & Simpan\nRencana Pra-KRS" as UC_Prakrs
+  usecase "Gunakan AI Chat\nAssistant" as UC_Chat
+  usecase "Lihat & Tandai\nNotifikasi" as UC_Notif
+  usecase "Kelola Profil &\nKata Sandi" as UC_Profil
+  usecase "Lihat Dashboard &\nJadwal Mengajar" as UC_DsnJadwal
+  usecase "Kelola Preferensi Waktu\n(Soft Constraint)" as UC_DsnPref
+
+  usecase "Login & Verifikasi JWT" as UC_Login
+  usecase "Reset / Lupa\nKata Sandi" as UC_Forgot
+
+  usecase "Kelola Data Master\n(Dosen, MK, Ruang, Mhs, Periode)" as UC_Master
+  usecase "Kelola Hard & Soft\nConstraint Jadwal" as UC_Constraint
+  usecase "Generate Jadwal Otomatis\n(AI Solver Gemini)" as UC_Generate
+  usecase "Fallback Solver\nDeterministik" as UC_Fallback
+  usecase "Revisi Slot & Deteksi\nKonflik Jadwal" as UC_Revisi
+  usecase "Publikasi Jadwal &\nBroadcast Notifikasi" as UC_Publish
+  usecase "Backup Database\nPostgreSQL" as UC_Backup
+}
+
+' Asosiasi Aktor -> Use Case
+Publik -- UC_Beranda
+Publik -- UC_JadwalPub
+
+Mhs -- UC_MhsJadwal
+Mhs -- UC_Prakrs
+Mhs -- UC_Chat
+Mhs -- UC_Notif
+Mhs -- UC_Profil
+
+Dosen -- UC_Chat
+Dosen -- UC_Notif
+Dosen -- UC_Profil
+Dosen -- UC_DsnJadwal
+Dosen -- UC_DsnPref
+
+UC_Master -- Admin
+UC_Constraint -- Admin
+UC_Generate -- Admin
+UC_Revisi -- Admin
+UC_Publish -- Admin
+UC_Backup -- Admin
+
+' Seluruh Use Case Utama <<include>> Login & Verifikasi JWT
+UC_Beranda ..> UC_Login : <<include>>
+UC_JadwalPub ..> UC_Login : <<include>>
+UC_MhsJadwal ..> UC_Login : <<include>>
+UC_Prakrs ..> UC_Login : <<include>>
+UC_Chat ..> UC_Login : <<include>>
+UC_Notif ..> UC_Login : <<include>>
+UC_Profil ..> UC_Login : <<include>>
+UC_DsnJadwal ..> UC_Login : <<include>>
+UC_DsnPref ..> UC_Login : <<include>>
+
+UC_Master ..> UC_Login : <<include>>
+UC_Constraint ..> UC_Login : <<include>>
+UC_Generate ..> UC_Login : <<include>>
+UC_Revisi ..> UC_Login : <<include>>
+UC_Publish ..> UC_Login : <<include>>
+UC_Backup ..> UC_Login : <<include>>
+
+' Relasi <<extend>> & <<include>> Internal
+UC_Forgot ..> UC_Login : <<extend>>
+UC_Fallback ..> UC_Generate : <<extend>>
+UC_Generate ..> UC_Constraint : <<include>>
+UC_Publish ..> UC_Revisi : <<include>>
+@enduml

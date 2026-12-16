@@ -1,0 +1,46 @@
+@startuml 03_Sequence_Simulasi_PraKRS
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+autonumber
+title Sequence Diagram — Simulasi Rekomendasi & Simpan Pra-KRS Mahasiswa
+
+participant "Browser\n(Mahasiswa)" as Mhs
+participant "ApiRouter\n(JWT + RBAC)" as Router
+participant "ApiController" as Ctrl
+database "JadwalSesi &\nPeriodeJadwal" as Jadwal
+database "MahasiswaPrakrs\n(PostgreSQL)" as Prakrs
+
+Mhs -> Router : POST /api/jadwal/prakrs (semester, peminatan, prefKelas)
+activate Mhs
+activate Router
+Router -> Ctrl : authorizeRole('mahasiswa','admin') -> rekomendasiPrakrs()
+deactivate Router
+activate Ctrl
+
+Ctrl -> Jadwal : findAll(periode aktif, semester & peminatan)
+activate Jadwal
+Jadwal --> Ctrl : daftar sesi tersedia
+deactivate Jadwal
+
+Ctrl -> Ctrl : Filter bentrok waktu & hitung total SKS
+Ctrl --> Mhs : 200 OK (rekomendasi sesi tanpa bentrok)
+
+opt Mahasiswa Menekan Tombol Simpan Pra-KRS
+  Mhs -> Router : POST /api/jadwal/prakrs/simpan (kelasPerMatkul, sesi)
+  activate Router
+  Router -> Ctrl : simpanPrakrs(req, res)
+  deactivate Router
+  Ctrl -> Prakrs : upsert({ nim, semester, kode_peminatan, rekomendasi_sesi })
+  activate Prakrs
+  Prakrs --> Ctrl : record tersimpan
+  deactivate Prakrs
+  Ctrl --> Mhs : 200 OK (Rencana Pra-KRS berhasil disimpan)
+end
+
+deactivate Ctrl
+deactivate Mhs
+@enduml

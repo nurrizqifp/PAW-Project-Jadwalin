@@ -1,0 +1,39 @@
+@startuml 05_Generate_Jadwal_AI_Solver
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+title Activity Diagram — Generate Jadwal Otomatis (AI Solver Gemini)
+
+|Admin Akademik|
+start
+:Buka /admin/generate & klik Generate Jadwal;
+
+|Sistem & AiSolverService|
+:Kumpulkan payload Data Master & Constraints;
+
+|Database PostgreSQL|
+:Baca tabel master, constraint_hards & constraint_softs;
+
+|Sistem & AiSolverService|
+:Bangun prompt & kirim request ke Gemini API;
+
+|Google Gemini API|
+:Proses generasi jadwal JSON (timeout 45s);
+
+|Sistem & AiSolverService|
+if (Respon valid skema Zod?) then (Tidak)
+  :Jalankan solveDeterministicFallback();
+else (Ya)
+endif
+:Validasi Hard/Soft Constraint & hitung metrik konflik;
+
+|Database PostgreSQL|
+:Simpan jadwal_sesis, jadwal_dosens & konflik_logs (Draft);
+
+|Admin Akademik|
+:Tampilkan hasil Draft Jadwal & ringkasan metrik;
+stop
+@enduml
