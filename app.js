@@ -5,6 +5,7 @@ const config = require('./config');
 const { connectDatabase } = require('./config/database');
 const logger = require('./middlewares/logger');
 const routes = require('./routes');
+const { startBot, stopBot } = require('./bot/bot');
 
 const app = express();
 
@@ -82,7 +83,22 @@ if (require.main === module) {
     console.log(`[Jadwalin Role Dosen]     http://localhost:${config.port}/dosen/dashboard`);
     console.log(`[Jadwalin Environment]    ${config.nodeEnv}`);
     console.log(`======================================================\n`);
+    startBot();
   });
+
+  const gracefulShutdown = (signal) => {
+    console.log(`\n[Jadwalin Server] Menerima ${signal}, menghentikan server dan bot Telegram...`);
+    stopBot()
+      .catch(() => {})
+      .finally(() => {
+        server.close(() => {
+          process.exit(0);
+        });
+      });
+  };
+
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {

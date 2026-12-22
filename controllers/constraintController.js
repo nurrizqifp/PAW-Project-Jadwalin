@@ -10,6 +10,7 @@ const { Op } = require('sequelize');
 const db = require('../models');
 const jadwalController = require('./jadwalController');
 const notifikasiService = require('../services/notifikasiService');
+const telegramService = require('../services/telegramService');
 
 const { sequelize, ConstraintHard, ConstraintSoft, Dosen, JadwalDosen, JadwalSesi } = db;
 const { resolvePeriode, hitungKonflik } = jadwalController.helpers;
@@ -158,6 +159,15 @@ exports.simpanPreferensi = async (req, res, next) => {
       await row.update({ hari_off: hariOff, alasan, is_accommodated: terakomodasi }, { transaction: t });
       const dibuat = await notifikasiService.catatPreferensi({ dosen, hariOff, alasan, transaction: t });
       return { soft: row, notifikasiDibuat: dibuat };
+    });
+
+    await telegramService.notifyPreferensiDosen({
+      dosenNama: dosen.nama,
+      dosenInisial: dosen.inisial,
+      hariOff: soft.hari_off,
+      preferensiWaktu: soft.preferensi_waktu || '-',
+      alasan: soft.alasan,
+      status: soft.is_accommodated ? 'Terakomodir' : 'Menunggu Generate',
     });
 
     return res.json({
