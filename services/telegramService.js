@@ -42,9 +42,117 @@ async function sendAdminMessage(text, options = {}) {
   }
 }
 
+function formatWaktuWIB(date = new Date()) {
+  const formatted = new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  }).format(date);
+  return `${formatted} WIB`;
+}
+
+async function notifyPreferensiDosen({
+  dosenNama,
+  dosenInisial,
+  hariOff,
+  preferensiWaktu,
+  alasan,
+  status,
+}) {
+  const labelDosen = dosenInisial ? `${dosenNama} (${dosenInisial})` : dosenNama;
+  const text = [
+    '🔔 PREFERENSI DOSEN BARU',
+    '',
+    `Dosen: ${labelDosen || '-'}`,
+    `Hari Bebas Mengajar: ${hariOff || '-'}`,
+    `Preferensi Waktu: ${preferensiWaktu || '-'}`,
+    `Alasan: ${alasan || '-'}`,
+    `Status: ${status || 'Tercatat'}`,
+    `Waktu: ${formatWaktuWIB()}`,
+  ].join('\n');
+
+  return sendAdminMessage(text);
+}
+
+async function notifyPrakrsSaved({
+  nama,
+  nim,
+  semester,
+  kodePeminatan,
+  jumlahMatkul,
+  totalSks,
+  zeroClash,
+}) {
+  const statusBentrok = zeroClash ? 'Bebas Bentrok (0 Konflik)' : 'Perlu Cek Konflik';
+  const text = [
+    '📚 RENCANA PRA-KRS DISIMPAN',
+    '',
+    `Mahasiswa: ${nama || '-'}`,
+    `NIM: ${nim || '-'}`,
+    `Semester: ${semester ?? '-'} | Peminatan: ${kodePeminatan || '-'}`,
+    `Jumlah Mata Kuliah: ${jumlahMatkul ?? 0}`,
+    `Total SKS: ${totalSks ?? 0} SKS`,
+    `Status: ${statusBentrok}`,
+    `Waktu: ${formatWaktuWIB()}`,
+  ].join('\n');
+
+  return sendAdminMessage(text);
+}
+
+async function notifyRevisiJadwal({
+  kodeMatkul,
+  mataKuliah,
+  kelas,
+  lama,
+  baru,
+  aktor,
+  totalKonflik = 0,
+}) {
+  const statusKonflik = totalKonflik > 0 ? `${totalKonflik} konflik terdeteksi` : '0 konflik (aman)';
+  const text = [
+    '✏️ REVISI SLOT JADWAL',
+    '',
+    `Mata Kuliah: ${kodeMatkul || '-'} - ${mataKuliah || '-'} (Kelas ${kelas || '-'})`,
+    `Jadwal Lama: ${lama || '-'}`,
+    `Jadwal Baru: ${baru || '-'}`,
+    `Diubah Oleh: ${aktor || 'Admin Akademik'}`,
+    `Status Konflik: ${statusKonflik}`,
+    `Waktu: ${formatWaktuWIB()}`,
+  ].join('\n');
+
+  return sendAdminMessage(text);
+}
+
+async function notifyPublikasiJadwal({
+  periodeNama,
+  versi,
+  jumlahSesi,
+  totalKonflik = 0,
+}) {
+  const text = [
+    '📢 JADWAL KULIAH TERPUBLIKASI',
+    '',
+    `Periode: ${periodeNama || '-'}`,
+    `Versi Publikasi: ${versi || 'v1.0'}`,
+    `Total Sesi: ${jumlahSesi ?? 0} sesi`,
+    `Status: Terpublikasi (${totalKonflik} Bentrok)`,
+    `Waktu: ${formatWaktuWIB()}`,
+  ].join('\n');
+
+  return sendAdminMessage(text);
+}
+
 module.exports = {
   getAdminChatId,
   isAdminChat,
   isTelegramConfigured,
   sendAdminMessage,
+  formatWaktuWIB,
+  notifyPreferensiDosen,
+  notifyPrakrsSaved,
+  notifyRevisiJadwal,
+  notifyPublikasiJadwal,
 };

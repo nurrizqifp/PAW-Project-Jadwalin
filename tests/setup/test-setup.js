@@ -1,5 +1,7 @@
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'jadwalin_test_secret_key_2026';
+process.env.TELEGRAM_BOT_TOKEN = 'your_test_telegram_token';
+process.env.TELEGRAM_CHAT_ID = 'your_test_telegram_chat_id';
 
 const fs = require('fs');
 

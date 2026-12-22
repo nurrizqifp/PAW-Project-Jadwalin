@@ -4,6 +4,7 @@ const JadwalModel = require('../models/jadwalModel');
 const ConstraintModel = require('../models/constraintModel');
 const aiSolverService = require('../services/aiSolverService');
 const notifikasiService = require('../services/notifikasiService');
+const telegramService = require('../services/telegramService');
 const db = require('../models');
 const config = require('../config');
 const { sanitizeText } = require('../utils/sanitize');
@@ -229,7 +230,14 @@ exports.revisiJadwal = async (req, res) => {
       ]
     });
     let infoLama = '';
+    let infoBaru = '';
+    let sesiMeta = { kodeMatkul: 'TI-MK', mataKuliah: 'Sesi Jadwal', kelas: '-' };
     if (sesiRow) {
+      sesiMeta = {
+        kodeMatkul: sesiRow.mataKuliah?.kode || 'TI-MK',
+        mataKuliah: sesiRow.mataKuliah?.nama || 'Mata Kuliah',
+        kelas: sesiRow.kelas || 'A',
+      };
       infoLama = `${sesiRow.hari} ${sesiRow.jam_mulai}-${sesiRow.jam_selesai} (${sesiRow.ruangan?.kode || 'Ruang ?'})`;
       let ruanganId = sesiRow.ruangan_id;
       if (ruang) {
@@ -253,6 +261,14 @@ exports.revisiJadwal = async (req, res) => {
             { model: db.Dosen, as: 'dosens' }
           ]
         });
+        if (sesiUpdated) {
+          sesiMeta = {
+            kodeMatkul: sesiUpdated.mataKuliah?.kode || sesiMeta.kodeMatkul,
+            mataKuliah: sesiUpdated.mataKuliah?.nama || sesiMeta.mataKuliah,
+            kelas: sesiUpdated.kelas || sesiMeta.kelas,
+          };
+          infoBaru = `${sesiUpdated.hari} ${sesiUpdated.jam_mulai}-${sesiUpdated.jam_selesai} (${sesiUpdated.ruangan?.kode || ruang || '-'})`;
+        }
         if (sesiUpdated && activePeriode?.id) {
           const formatSesiObj = {
             kodeMatkul: sesiUpdated.mataKuliah?.kode || 'TI-MK',
@@ -263,7 +279,6 @@ exports.revisiJadwal = async (req, res) => {
             peminatanKode: sesiUpdated.mataKuliah?.kode_peminatan,
             dosenList: (sesiUpdated.dosens || []).map(d => ({ id: d.id, nama: d.nama }))
           };
-          const infoBaru = `${sesiUpdated.hari} ${sesiUpdated.jam_mulai}-${sesiUpdated.jam_selesai} (${sesiUpdated.ruangan?.kode || ruang || '-'})`;
           await notifikasiService.catatPerubahanSlot({
             periode: activePeriode,
             sesi: formatSesiObj,
@@ -275,8 +290,30 @@ exports.revisiJadwal = async (req, res) => {
       } catch (notifErr) {
         console.warn('[revisiJadwal] Gagal mencatat notifikasi:', notifErr.message);
       }
+    } else {
+      const memSesi = JadwalModel.getAll().find(j => j.id === id);
+      if (memSesi) {
+        sesiMeta = {
+          kodeMatkul: memSesi.kodeMatkul || 'TI-MK',
+          mataKuliah: memSesi.mataKuliah || 'Mata Kuliah',
+          kelas: memSesi.kelas || '-',
+        };
+        infoLama = `${memSesi.hari} ${memSesi.jamMulai}-${memSesi.jamSelesai} (${memSesi.ruang || '-'})`;
+      }
+      const nextHari = hari || memSesi?.hari || '-';
+      const nextMulai = jamMulai || memSesi?.jamMulai || '-';
+      const nextSelesai = jamSelesai || memSesi?.jamSelesai || '-';
+      const nextRuang = ruang || memSesi?.ruang || '-';
+      infoBaru = `${nextHari} ${nextMulai}-${nextSelesai} (${nextRuang})`;
     }
     const hasil = JadwalModel.updateSesi(id, parsed.data) || { totalKonflik: 0, konflik: [], status: 'Terpublikasi' };
+    await telegramService.notifyRevisiJadwal({
+      ...sesiMeta,
+      lama: infoLama || '-',
+      baru: infoBaru || '-',
+      aktor: req.user?.username || 'Admin Akademik',
+      totalKonflik: hasil.totalKonflik ?? 0,
+    });
     const msg = hasil.totalKonflik > 0
       ? `Jadwal diperbarui, namun terdeteksi ${hasil.totalKonflik} konflik hard constraint.`
       : 'Sesi jadwal berhasil diperbarui.';
@@ -308,11 +345,15 @@ exports.publishJadwal = async (req, res) => {
       });
     }
     const active = await getActivePeriodeRecord();
+    let versiPublikasi = 'v1.0';
+    let jumlahSesiPublikasi = data.jadwal.length;
     if (active?.id) {
       await db.PeriodeJadwal.update({ status: 'Terpublikasi', published_at: new Date() }, { where: { id: active.id } });
       try {
         const versi = await notifikasiService.versiPublikasiBerikutnya(active.id);
         const jumlahSesi = (await db.JadwalSesi.count({ where: { periode_id: active.id } })) || data.jadwal.length;
+        versiPublikasi = versi;
+        jumlahSesiPublikasi = jumlahSesi;
         await notifikasiService.catatPublikasi({
           periode: active,
           versi,
@@ -322,6 +363,12 @@ exports.publishJadwal = async (req, res) => {
         console.warn('[publishJadwal] Gagal mencatat notifikasi publikasi:', notifErr.message);
       }
     }
+    await telegramService.notifyPublikasiJadwal({
+      periodeNama: active?.nama || 'Periode Aktif',
+      versi: versiPublikasi,
+      jumlahSesi: jumlahSesiPublikasi,
+      totalKonflik: 0,
+    });
     const okMsg = 'Jadwal perkuliahan bebas bentrok berhasil dipublikasikan.';
     return res.json({
       sukses: true,
@@ -700,6 +747,15 @@ exports.simpanPreferensiDosen = async (req, res) => {
     } catch (notifErr) {
       console.warn('[simpanPreferensiDosen] Gagal mencatat notifikasi:', notifErr.message);
     }
+
+    await telegramService.notifyPreferensiDosen({
+      dosenNama: targetDosen.nama,
+      dosenInisial: targetDosen.inisial,
+      hariOff: hariOff || row.hari_off || 'Jumat',
+      preferensiWaktu: preferensiWaktu || row.preferensi_waktu || '-',
+      alasan,
+      status: row.is_accommodated ? 'Terakomodir' : 'Menunggu Generate',
+    });
 
     return res.json({
       sukses: true,
@@ -1095,6 +1151,16 @@ exports.simpanPrakrs = async (req, res) => {
       }
     }
   }
+
+  await telegramService.notifyPrakrsSaved({
+    nama: req.user?.nama || req.user?.username || 'Mahasiswa',
+    nim: req.user?.username || '-',
+    semester,
+    kodePeminatan: kodePeminatan || 'SE',
+    jumlahMatkul: (rekomendasi.rekomendasiSesi || []).length,
+    totalSks: rekomendasi.totalSks || 0,
+    zeroClash: rekomendasi.zeroClash !== false,
+  });
 
   return res.json({
     sukses: true,

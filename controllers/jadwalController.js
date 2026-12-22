@@ -13,6 +13,7 @@ const { z } = require('zod');
 const { Op } = require('sequelize');
 const db = require('../models');
 const notifikasiService = require('../services/notifikasiService');
+const telegramService = require('../services/telegramService');
 
 const { sequelize, PeriodeJadwal, JadwalSesi, JadwalDosen, MataKuliah, Ruangan, Dosen, ConstraintHard, KonflikLog } = db;
 
@@ -460,8 +461,28 @@ exports.revisi = async (req, res, next) => {
         transaction: t,
       });
 
-      return { berubah: true, sesi: baru, periode: formatPeriode(periode, versi), konflik, notifikasiDibuat };
+      return {
+        berubah: true,
+        sesi: baru,
+        lamaText: ringkasSlot(lama),
+        baruText: ringkasSlot(baru),
+        periode: formatPeriode(periode, versi),
+        konflik,
+        notifikasiDibuat,
+      };
     });
+
+    if (hasil.berubah) {
+      await telegramService.notifyRevisiJadwal({
+        kodeMatkul: hasil.sesi.kodeMatkul,
+        mataKuliah: hasil.sesi.mataKuliah,
+        kelas: hasil.sesi.kelas,
+        lama: hasil.lamaText,
+        baru: hasil.baruText,
+        aktor: req.user?.username || 'Admin Akademik',
+        totalKonflik: hasil.konflik.total,
+      });
+    }
 
     const total = hasil.konflik.total;
     let pesan = 'Tidak ada perubahan pada slot.';
@@ -541,7 +562,7 @@ exports.publish = async (req, res, next) => {
         transaction: t,
       });
 
-      return { periode: formatPeriode(periode, versi), versi, notifikasiDibuat, timestamp: sekarang.toISOString() };
+      return { periode: formatPeriode(periode, versi), versi, jumlahSesi: konflik.jumlahSesi, notifikasiDibuat, timestamp: sekarang.toISOString() };
     });
 
     if (keluaran.ditolak) {
@@ -552,6 +573,13 @@ exports.publish = async (req, res, next) => {
         { canPublish: false, totalKonflik: keluaran.konflik.total, daftarKonflik: keluaran.konflik.daftar }
       );
     }
+
+    await telegramService.notifyPublikasiJadwal({
+      periodeNama: keluaran.periode.nama,
+      versi: keluaran.versi,
+      jumlahSesi: keluaran.jumlahSesi,
+      totalKonflik: 0,
+    });
 
     return res.json({
       sukses: true,
