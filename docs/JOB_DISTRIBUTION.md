@@ -203,8 +203,6 @@ flowchart TD
   - Wizard Pra-KRS 4-Step berjalan fleksibel tiap semester dengan tombol "Minta Variasi Lain".
   - Form preferensi dosen mencatat hari off riset dan langsung tersinkronisasi ke sistem.
   - Tampilan jadwal hybrid (Grid Mingguan & Agenda Harian) berjalan mulus di browser smartphone.
-<<<<<<< HEAD
-=======
 
 ---
 
@@ -245,4 +243,3 @@ Berdasarkan hasil audit komprehensif fase 1, berikut adalah instruksi perbaikan 
 - **Role-Aware Civitas Navbar**: Menyediakan header navigasi khusus mahasiswa dan dosen dengan status badge peran dan akses cepat.
 - **Split View Auth Page**: Membangun tampilan split view modern untuk `/login` dan `/forgot-password`.
 - **Calendar Grid Multi-Role**: Menerapkan mode Calendar Grid mingguan di seluruh portal (Admin, Dosen, Mahasiswa).
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8

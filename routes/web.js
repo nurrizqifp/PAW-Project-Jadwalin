@@ -1,14 +1,4 @@
 const express = require('express');
-<<<<<<< HEAD
-const homeController = require('../controllers/homeController');
-
-const router = express.Router();
-
-router.get('/', homeController.index);
-
-module.exports = router;
-
-=======
 const publicController = require('../controllers/publicController');
 const mahasiswaController = require('../controllers/mahasiswaController');
 const dosenController = require('../controllers/dosenController');
@@ -73,4 +63,3 @@ router.get('/admin/settings', verifyToken, authorizeRole('admin'), adminControll
 router.get('/admin/periode', verifyToken, authorizeRole('admin'), adminController.periode);
 
 module.exports = router;
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8

@@ -1,12 +1,8 @@
 const express = require('express');
 const path = require('path');
-<<<<<<< HEAD
-const config = require('./config');
-=======
 const cookieParser = require('cookie-parser');
 const config = require('./config');
 const { connectDatabase } = require('./config/database');
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 const logger = require('./middlewares/logger');
 const routes = require('./routes');
 const { startBot, stopBot } = require('./bot/bot');
@@ -23,28 +19,20 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-<<<<<<< HEAD
-=======
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://unpkg.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none';"
   );
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   next();
 });
 app.use(express.json({ limit: '16kb' }));
 app.use(express.urlencoded({ extended: true, limit: '16kb' }));
-<<<<<<< HEAD
-=======
 app.use(cookieParser());
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Middleware Logger untuk mencatat semua HTTP Request ke logs/logger.md
 app.use(logger);
 
-<<<<<<< HEAD
-=======
 // Global locals untuk view
 app.use((req, res, next) => {
   res.locals.appName = config.appName;
@@ -52,7 +40,6 @@ app.use((req, res, next) => {
   next();
 });
 
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 // Routing Aplikasi
 app.use('/', routes);
 
@@ -64,26 +51,6 @@ app.use((req, res) => {
       pesan: `Endpoint '${req.originalUrl}' tidak ditemukan.`,
     });
   }
-<<<<<<< HEAD
-  res.status(404).send(`
-    <!DOCTYPE html>
-    <html lang="id">
-    <head>
-      <meta charset="UTF-8">
-      <title>404 - Halaman Tidak Ditemukan</title>
-      <script src="https://cdn.tailwindcss.com"></script>
-    </head>
-    <body class="bg-zinc-50 min-h-screen flex items-center justify-center p-4">
-      <div class="text-center bg-white p-8 rounded-2xl shadow-sm border border-zinc-200 max-w-sm">
-        <span class="text-4xl font-bold text-zinc-900">404</span>
-        <h1 class="text-base font-bold text-zinc-800 mt-2">Halaman Tidak Ditemukan</h1>
-        <p class="text-zinc-500 text-xs mt-2">Halaman yang dituju tidak tersedia pada sistem.</p>
-        <a href="/" class="mt-5 inline-block px-4 py-2 bg-zinc-900 text-white rounded-xl text-xs font-semibold hover:bg-zinc-800">Kembali ke Beranda</a>
-      </div>
-    </body>
-    </html>
-  `);
-=======
   res.status(404).render('errors/404', {
     judul: '404 — Halaman Tidak Ditemukan · Jadwalin'
   });
@@ -103,16 +70,10 @@ app.use((err, req, res, next) => {
     judul: '500 — Kendala Server · Jadwalin',
     pesanError: config.nodeEnv === 'development' ? err.message : 'Terjadi kendala pada sistem backend.'
   });
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 // Menjalankan Server jika dieksekusi langsung
 if (require.main === module) {
-<<<<<<< HEAD
-  app.listen(config.port, () => {
-    console.log(`[Jadwalin Server] Running on http://localhost:${config.port} (${config.nodeEnv})`);
-    console.log(`[Jadwalin Logger] Writing to ${config.logDir}/${config.logFile}`);
-=======
   connectDatabase();
   const server = app.listen(config.port, () => {
     console.log(`\n======================================================`);
@@ -146,7 +107,6 @@ if (require.main === module) {
     } else {
       console.error('[Jadwalin Error]:', err);
     }
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   });
 }
 

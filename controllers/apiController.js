@@ -2,17 +2,6 @@ const { z } = require('zod');
 const MasterModel = require('../models/masterModel');
 const JadwalModel = require('../models/jadwalModel');
 const ConstraintModel = require('../models/constraintModel');
-<<<<<<< HEAD
-const ProdukModel = require('../models/produkModel');
-const config = require('../config');
-
-const preferensiSchema = z.object({
-  dosenNama: z.string().trim().min(3, 'Nama dosen wajib diisi').max(120),
-  hariOff: z.enum(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], {
-    message: 'Hari bebas mengajar tidak valid'
-  }),
-  alasan: z.string().trim().min(3, 'Alasan wajib diisi').max(200)
-=======
 const aiSolverService = require('../services/aiSolverService');
 const notifikasiService = require('../services/notifikasiService');
 const telegramService = require('../services/telegramService');
@@ -32,52 +21,28 @@ const preferensiSchema = z.object({
   }).optional(),
   preferensiWaktu: z.string().trim().max(40).optional(),
   alasan: z.string().trim().min(3, 'Alasan minimal 3 karakter').max(80, 'Alasan maksimal 80 karakter')
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 const masterDosenSchema = z.object({
   kategori: z.literal('dosen'),
-<<<<<<< HEAD
-  inisial: z.string().trim().min(1).max(5).optional(),
-  nidn: z.string().trim().min(6).max(20).optional(),
-  nama: z.string().trim().min(3, 'Nama dosen wajib diisi').max(120),
-  keahlian: z.string().trim().min(3, 'Bidang keahlian wajib diisi').max(120),
-  bebanSks: z.coerce.number().int().min(1).max(60).optional()
-=======
   inisial: z.string().trim().toUpperCase().regex(/^[A-Z]{2,3}$/, 'Kode inisial wajib 2-3 huruf kapital'),
   nidn: z.string().trim().regex(/^\d{10}$/, 'NIDN wajib tepat 10 digit angka (standar PDDIKTI)').optional().or(z.literal('')),
   nama: z.string().trim().min(3, 'Nama minimal 3 karakter').max(60, 'Nama maksimal 60 karakter').regex(SAFE_TEXT_RE, 'Karakter nama tidak valid'),
   keahlian: z.string().trim().min(3, 'Bidang keahlian minimal 3 karakter').max(80, 'Bidang keahlian maksimal 80 karakter'),
   bebanSks: z.coerce.number().int().min(2, 'Minimal 2 SKS').max(48, 'Maksimal 48 SKS')
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 const masterMatkulSchema = z.object({
   kategori: z.literal('matkul'),
-<<<<<<< HEAD
-  kode: z.string().trim().min(3, 'Kode mata kuliah wajib diisi').max(15),
-  nama: z.string().trim().min(3, 'Nama mata kuliah wajib diisi').max(120),
-  sks: z.coerce.number().int().min(1).max(6),
-  semester: z.coerce.number().int().min(1).max(8),
-  jenis: z.string().optional()
-=======
   kode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{5,8}$/, 'Kode MK wajib 5-8 karakter alfanumerik kapital'),
   nama: z.string().trim().min(3, 'Nama MK minimal 3 karakter').max(60, 'Nama MK maksimal 60 karakter').regex(SAFE_TEXT_RE, 'Karakter nama MK tidak valid'),
   sks: z.coerce.number().int().min(1, 'Minimal 1 SKS').max(6, 'Maksimal 6 SKS'),
   semester: z.coerce.number().int().min(1).max(8),
   jenis: z.enum(['Teori', 'Praktikum']).optional()
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 const masterRuanganSchema = z.object({
   kategori: z.literal('ruangan'),
-<<<<<<< HEAD
-  kode: z.string().trim().min(2, 'Kode ruang wajib diisi').max(25),
-  nama: z.string().trim().min(3, 'Nama ruang wajib diisi').max(120),
-  gedung: z.enum(['F4', 'F6']).optional(),
-  kapasitas: z.coerce.number().int().min(10).max(200),
-  tipe: z.string().optional()
-=======
   kode: z.string().trim().toUpperCase().regex(/^F[46]\.[A-Z0-9]{2,6}$/, 'Kode ruang wajib format F4.xxx atau F6.xxx (maks 10 karakter)'),
   nama: z.string().trim().min(3).max(50).optional(),
   gedung: z.enum(['F4', 'F6']),
@@ -107,29 +72,20 @@ const masterPeriodeSchema = z.object({
   semesterTipe: z.enum(['Ganjil', 'Genap']),
   batasWaktu: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal wajib YYYY-MM-DD').optional(),
   status: z.enum(['Terpublikasi', 'Draft', 'Arsip', 'Terkunci (Arsip)']).optional()
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 const masterInputSchema = z.discriminatedUnion('kategori', [
   masterDosenSchema,
   masterMatkulSchema,
-<<<<<<< HEAD
-  masterRuanganSchema
-=======
   masterRuanganSchema,
   masterMahasiswaSchema,
   masterPeriodeSchema
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 ]);
 
 const hardConstraintSchema = z.object({
   id: z.enum(['HC-01', 'HC-02', 'HC-03']),
-<<<<<<< HEAD
-  isActive: z.boolean()
-=======
   isActive: z.boolean(),
   deskripsi: z.string().trim().max(120).optional()
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 });
 
 const revisiJadwalSchema = z.object({
@@ -137,23 +93,6 @@ const revisiJadwalSchema = z.object({
   hari: z.enum(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']).optional(),
   jamMulai: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/, 'Format jam HH:MM').optional(),
   jamSelesai: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/, 'Format jam HH:MM').optional(),
-<<<<<<< HEAD
-  ruang: z.string().trim().min(2).max(40).optional()
-});
-
-const prakrsSchema = z.object({
-  semester: z.coerce.number().int().min(1, 'Semester wajib integer 1-12').max(12, 'Semester wajib integer 1-12'),
-  angkatan: z.coerce.number().int().min(2015).max(2030),
-  nama: z.string().trim().regex(/^[A-Za-z\s'.]+$/, 'Nama hanya boleh berisi huruf').min(3, 'Nama minimal 3 huruf').max(100),
-  nimSuffix: z.string().trim().regex(/^[0-9]{3}$/, 'NIM belakang wajib 3 digit angka'),
-  kodeMatkulList: z.array(z.string().trim().min(2)).optional(),
-  prefKelas: z.enum(['A', 'B', 'C', 'D', 'E', 'F']).optional(),
-  prefHari: z.string().optional(),
-  prefWaktu: z.string().optional(),
-  variasiIndex: z.coerce.number().int().min(0).max(20).optional()
-});
-
-=======
   ruang: z.string().trim().min(4).max(10).optional()
 });
 
@@ -204,7 +143,6 @@ async function validatePraKrsAccess() {
   return null;
 }
 
-<<<<<<< HEAD
 exports.status = async (req, res) => {
   try {
     const summary = await jadwalSummaryService.getSystemSummary();
@@ -240,24 +178,6 @@ exports.status = async (req, res) => {
       environment: config.nodeEnv,
     });
   }
-=======
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
-exports.status = (req, res) => {
-  const jadwalStatus = JadwalModel.getStatus();
-  res.json({
-    status: 'ok',
-    aplikasi: config.appName,
-    deskripsi: 'AI Powered Smart Course Scheduling System - TI UMY',
-    uptimeDetik: Math.round(process.uptime()),
-    waktuServer: new Date().toISOString(),
-    statusJadwal: jadwalStatus.status,
-    totalKonflik: jadwalStatus.totalKonflik,
-    daftarKonflik: jadwalStatus.daftarKonflik,
-    totalSesi: jadwalStatus.totalSesi,
-    zeroClash: jadwalStatus.zeroClashConfirmed,
-    environment: config.nodeEnv
-  });
->>>>>>> f1631f1ededfefaf1839b77817e2ef4891e3a201
 };
 
 exports.jadwal = (req, res) => {
@@ -276,15 +196,11 @@ exports.jadwal = (req, res) => {
   });
 };
 
-<<<<<<< HEAD
-exports.rekomendasiPrakrs = (req, res) => {
-=======
 exports.rekomendasiPrakrs = async (req, res) => {
   const accessErr = await validatePraKrsAccess();
   if (accessErr) {
     return res.status(403).json({ sukses: false, pesan: accessErr });
   }
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const parsed = prakrsSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -293,23 +209,15 @@ exports.rekomendasiPrakrs = async (req, res) => {
     });
   }
 
-<<<<<<< HEAD
-  const { semester, angkatan, nama, nimSuffix, kodeMatkulList, prefKelas, prefHari, prefWaktu, variasiIndex } = parsed.data;
-=======
   const { semester, angkatan, nama, nimSuffix, kodeMatkulList, prefKelas, prefHari, prefWaktu, variasiIndex, kelasPerMatkul } = parsed.data;
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const nimLengkap = `${angkatan}0140${nimSuffix}`;
   const rekomendasi = JadwalModel.rekomendasiPraKrs({
     kodeMatkulList: kodeMatkulList || MasterModel.getMatkulForMahasiswa(Math.min(semester, 8), 'PR').map(m => m.kode),
     prefKelas: prefKelas || 'B',
     prefHari: prefHari || 'Semua',
     prefWaktu: prefWaktu || 'Semua',
-<<<<<<< HEAD
-    variasiIndex: variasiIndex || 0
-=======
     variasiIndex: variasiIndex || 0,
     kelasPerMatkul: kelasPerMatkul || {}
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   });
 
   return res.json({
@@ -324,11 +232,7 @@ exports.rekomendasiPrakrs = async (req, res) => {
   });
 };
 
-<<<<<<< HEAD
-exports.revisiJadwal = (req, res) => {
-=======
 exports.revisiJadwal = async (req, res) => {
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const parsed = revisiJadwalSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -337,41 +241,6 @@ exports.revisiJadwal = async (req, res) => {
     });
   }
 
-<<<<<<< HEAD
-  const hasil = JadwalModel.updateSesi(parsed.data.id, parsed.data);
-  if (!hasil) {
-    return res.status(404).json({
-      sukses: false,
-      pesan: 'Sesi jadwal tidak ditemukan.'
-    });
-  }
-
-  return res.json({
-    sukses: true,
-    pesan: hasil.totalKonflik > 0
-      ? `Jadwal diperbarui, namun terdeteksi ${hasil.totalKonflik} konflik hard constraint.`
-      : 'Jadwal berhasil diperbarui tanpa konflik (0 bentrok).',
-    ...hasil,
-    notifikasi: JadwalModel.getNotifikasi()
-  });
-};
-
-exports.publishJadwal = (req, res) => {
-  const result = JadwalModel.publish();
-  if (!result.success) {
-    return res.status(422).json({
-      sukses: false,
-      pesan: result.message,
-      ...result
-    });
-  }
-  return res.json({
-    sukses: true,
-    pesan: result.message,
-    ...result,
-    notifikasi: JadwalModel.getNotifikasi()
-  });
-=======
   try {
     const { id, hari, jamMulai, jamSelesai, ruang } = parsed.data;
     const sesiRow = await db.JadwalSesi.findByPk(id, {
@@ -531,7 +400,6 @@ exports.publishJadwal = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ sukses: false, status: 'error', pesan: err.message, message: err.message });
   }
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 };
 
 exports.master = (req, res) => {
@@ -542,19 +410,12 @@ exports.master = (req, res) => {
     dosen: MasterModel.getDosen(),
     ruangan: MasterModel.getRuangan(),
     kurikulum: MasterModel.getKurikulum(semester),
-<<<<<<< HEAD
-    kurikulumMahasiswa: semester ? MasterModel.getMatkulForMahasiswa(semester, peminatan || 'PR') : undefined,
-=======
     kurikulumMahasiswa: semester ? MasterModel.getMatkulForMahasiswa(semester, peminatan || 'SE') : undefined,
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     peminatan: MasterModel.getPeminatan(peminatan),
     mataKuliah: MasterModel.getMataKuliah()
   });
 };
 
-<<<<<<< HEAD
-exports.tambahMaster = (req, res) => {
-=======
 async function syncTableSequence(tableName) {
   try {
     await db.sequelize.query(
@@ -566,7 +427,6 @@ async function syncTableSequence(tableName) {
 }
 
 exports.tambahMaster = async (req, res) => {
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const parsed = masterInputSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -576,22 +436,6 @@ exports.tambahMaster = async (req, res) => {
   }
 
   const payload = parsed.data;
-<<<<<<< HEAD
-  let item = null;
-  if (payload.kategori === 'dosen') item = MasterModel.addDosen(payload);
-  if (payload.kategori === 'matkul') item = MasterModel.addMataKuliah(payload);
-  if (payload.kategori === 'ruangan') item = MasterModel.addRuangan(payload);
-
-  return res.status(201).json({
-    sukses: true,
-    pesan: `Data ${payload.kategori} berhasil ditambahkan.`,
-    item,
-    summary: MasterModel.getSummary()
-  });
-};
-
-exports.updateDosen = (req, res) => {
-=======
   try {
     let item = null;
     if (payload.kategori === 'dosen') {
@@ -670,7 +514,6 @@ exports.updateDosen = (req, res) => {
 };
 
 exports.updateDosen = async (req, res) => {
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const id = Number(req.params.id);
   const parsed = masterDosenSchema.partial().safeParse(req.body);
   if (!parsed.success) {
@@ -680,39 +523,6 @@ exports.updateDosen = async (req, res) => {
     });
   }
 
-<<<<<<< HEAD
-  const updated = MasterModel.updateDosen(id, parsed.data);
-  if (!updated) {
-    return res.status(404).json({
-      sukses: false,
-      pesan: `Dosen dengan ID ${id} tidak ditemukan.`
-    });
-  }
-
-  return res.json({
-    sukses: true,
-    pesan: `Data dosen ${updated.nama} berhasil diperbarui.`,
-    item: updated,
-    summary: MasterModel.getSummary()
-  });
-};
-
-exports.deleteDosen = (req, res) => {
-  const id = Number(req.params.id);
-  const success = MasterModel.deleteDosen(id);
-  if (!success) {
-    return res.status(404).json({
-      sukses: false,
-      pesan: `Dosen dengan ID ${id} tidak ditemukan.`
-    });
-  }
-
-  return res.json({
-    sukses: true,
-    pesan: `Data dosen ID ${id} berhasil dihapus.`,
-    summary: MasterModel.getSummary()
-  });
-=======
   try {
     const row = await db.Dosen.findByPk(id);
     if (!row) {
@@ -896,7 +706,6 @@ exports.deletePeriode = async (req, res) => {
   const deleted = await db.PeriodeJadwal.destroy({ where: { id } });
   if (!deleted) return res.status(404).json({ sukses: false, pesan: `Periode ID ${id} tidak ditemukan.` });
   return res.json({ sukses: true, pesan: `Periode ID ${id} berhasil dihapus.` });
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 };
 
 exports.constraints = (req, res) => {
@@ -906,11 +715,7 @@ exports.constraints = (req, res) => {
   });
 };
 
-<<<<<<< HEAD
-exports.simpanPreferensiDosen = (req, res) => {
-=======
 exports.simpanPreferensiDosen = async (req, res) => {
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const parsed = preferensiSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -919,25 +724,6 @@ exports.simpanPreferensiDosen = async (req, res) => {
     });
   }
 
-<<<<<<< HEAD
-  const { dosenNama, hariOff, alasan } = parsed.data;
-  const softConstraints = ConstraintModel.updateDosenPreference(dosenNama, hariOff, alasan);
-  JadwalModel.tambahNotifikasi({
-    kodeMatkul: 'PREF-DOSEN',
-    mataKuliah: `Preferensi ${dosenNama}`,
-    perubahan: `Hari bebas mengajar (${hariOff}) tercatat untuk "${alasan}" dan dipatuhi AI solver.`,
-    targetPersona: 'Dosen & Akademik'
-  });
-
-  return res.json({
-    sukses: true,
-    pesan: `Preferensi hari bebas mengajar (${hariOff}) untuk ${dosenNama} berhasil disimpan.`,
-    softConstraints
-  });
-};
-
-exports.toggleConstraint = (req, res) => {
-=======
   try {
     const { id, dosenId, dosenNama, hariOff, preferensiWaktu } = parsed.data;
     const alasan = sanitizeText(parsed.data.alasan);
@@ -1011,41 +797,10 @@ exports.deletePreferensiDosen = async (req, res) => {
 };
 
 exports.toggleConstraint = async (req, res) => {
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   const parsed = hardConstraintSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
       sukses: false,
-<<<<<<< HEAD
-      pesan: 'Parameter hard constraint tidak valid.'
-    });
-  }
-
-  const updated = ConstraintModel.toggleHardConstraint(parsed.data.id, parsed.data.isActive);
-  return res.json({
-    sukses: true,
-    pesan: `Aturan ${updated.nama} diperbarui.`,
-    constraint: updated
-  });
-};
-
-exports.generate = (req, res) => {
-  const result = JadwalModel.generateAI();
-  res.json({
-    sukses: true,
-    result,
-    notifikasi: JadwalModel.getNotifikasi()
-  });
-};
-
-exports.produk = (req, res) => {
-  const data = ProdukModel.getAll();
-  res.json({
-    sukses: true,
-    jumlah: data.length,
-    data
-  });
-=======
       pesan: parsed.error.issues[0]?.message || 'Parameter hard constraint tidak valid.'
     });
   }
@@ -1701,5 +1456,4 @@ exports.backupPostgres = (req, res) => {
   res.setHeader('Content-Type', 'application/sql');
   res.setHeader('Content-Disposition', `attachment; filename="jadwalin_postgres_backup_${timestamp}.sql"`);
   return res.send(sqlDump);
->>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 };
