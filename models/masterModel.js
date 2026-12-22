@@ -229,17 +229,29 @@ const daftarRuangan = [
   {
     "id": 10,
     "kode": "F4.001",
+<<<<<<< HEAD
+    "nama": "Ruang Kuliah F4.001",
+    "gedung": "F4",
+    "tipe": "Reguler",
+=======
     "nama": "Laboratorium Komputer F4.001",
     "gedung": "F4",
     "tipe": "Laboratorium",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "kapasitas": 40
   },
   {
     "id": 11,
     "kode": "F4.002",
+<<<<<<< HEAD
+    "nama": "Ruang Kuliah F4.002",
+    "gedung": "F4",
+    "tipe": "Reguler",
+=======
     "nama": "Laboratorium Jaringan & Multimedia F4.002",
     "gedung": "F4",
     "tipe": "Laboratorium",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "kapasitas": 40
   },
   {
@@ -390,16 +402,24 @@ const kurikulumSemester = [
     "kode": "TI303",
     "nama": "Implementasi Basis Data",
     "sks": 3,
+<<<<<<< HEAD
+    "kategori": "Teknologi Informasi"
+=======
     "kategori": "Teknologi Informasi",
     "jenis": "Praktikum"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   },
   {
     "semester": 3,
     "kode": "TI304",
     "nama": "Switching dan Wireless",
     "sks": 3,
+<<<<<<< HEAD
+    "kategori": "Teknologi Informasi"
+=======
     "kategori": "Teknologi Informasi",
     "jenis": "Praktikum"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   },
   {
     "semester": 3,
@@ -656,6 +676,185 @@ const kurikulumSemester = [
 ];
 const matkulPeminatan = [
   {
+<<<<<<< HEAD
+    "kode": "TIPR01",
+    "nama": "Pengembangan Game",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "PR",
+    "peminatan": "Programming",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIPR02",
+    "nama": "Teknologi Multimedia",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "PR",
+    "peminatan": "Programming",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIDA01",
+    "nama": "Computer Vision",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "DA",
+    "peminatan": "Data",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIDA02",
+    "nama": "Kecerdasan Buatan Terapan",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "DA",
+    "peminatan": "Data",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINE01",
+    "nama": "Blockchain",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "NE",
+    "peminatan": "Network",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINE02",
+    "nama": "CyberOps",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "NE",
+    "peminatan": "Network",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIUX01",
+    "nama": "Serious Game",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "UX",
+    "peminatan": "User Experience",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIUX02",
+    "nama": "Prototyping",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "UX",
+    "peminatan": "User Experience",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIPR03",
+    "nama": "Pemrograman Web Framework",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "PR",
+    "peminatan": "Programming",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIPR04",
+    "nama": "Pengembangan Aplikasi Mobile Lanjut",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "PR",
+    "peminatan": "Programming",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIPR05",
+    "nama": "Pemrograman Internet of Things",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "PR",
+    "peminatan": "Programming",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIDA03",
+    "nama": "Analisis Big Data",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "DA",
+    "peminatan": "Data",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIDA04",
+    "nama": "Basis Data Awan",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "DA",
+    "peminatan": "Data",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIDA05",
+    "nama": "Pusat Data",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "DA",
+    "peminatan": "Data",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINE03",
+    "nama": "Core Network",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NE",
+    "peminatan": "Network",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINE04",
+    "nama": "Programmable Infrastructure",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NE",
+    "peminatan": "Network",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINE05",
+    "nama": "Routing Lanjut",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NE",
+    "peminatan": "Network",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIUX03",
+    "nama": "Aplikasi Multimedia",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "UX",
+    "peminatan": "User Experience",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIUX04",
+    "nama": "Desain Game",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "UX",
+    "peminatan": "User Experience",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TIUX05",
+    "nama": "Evaluasi Pengguna",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "UX",
+    "peminatan": "User Experience",
+=======
     "kode": "TISE01",
     "nama": "Pengembangan Game",
     "sks": 3,
@@ -743,10 +942,13 @@ const matkulPeminatan = [
     "semesterPenawaran": "Genap",
     "kodePeminatan": "NS",
     "peminatan": "Network & Cyber Security",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "jenis": "Teori"
   }
 ];
 
+<<<<<<< HEAD
+=======
 const daftarMahasiswa = [
   { id: 1, nim: '20240140001', nama: 'Andi Pratama', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'PR' },
   { id: 2, nim: '20240140089', nama: 'Bima Eka Setiawan', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'DA' },
@@ -757,6 +959,7 @@ const daftarMahasiswa = [
   { id: 7, nim: '20240140133', nama: 'A. Muh. Fadil Asytar', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'DA' }
 ];
 
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 const MasterModel = {
   getDosen() {
     return daftarDosen;
@@ -788,7 +991,11 @@ const MasterModel = {
     });
     return list;
   },
+<<<<<<< HEAD
+  getMatkulForMahasiswa(semester = 5, kodePeminatan = 'PR') {
+=======
   getMatkulForMahasiswa(semester = 5, kodePeminatan = 'SE') {
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     const sem = Number(semester);
     const mkList = kurikulumSemester.filter(k => k.semester === sem);
     const resolved = [];
@@ -874,6 +1081,8 @@ const MasterModel = {
     daftarRuangan.push(item);
     return item;
   },
+<<<<<<< HEAD
+=======
   updateRuangan(id, { kode, nama, kapasitas, gedung, tipe }) {
     const idx = daftarRuangan.findIndex(r => r.id === Number(id) || r.kode === String(id));
     if (idx === -1) return null;
@@ -955,13 +1164,17 @@ const MasterModel = {
     daftarMahasiswa.splice(idx, 1);
     return true;
   },
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   getSummary() {
     return {
       totalDosen: daftarDosen.length,
       totalMatkul: kurikulumSemester.length,
       totalPeminatan: matkulPeminatan.length,
       totalRuangan: daftarRuangan.length,
+<<<<<<< HEAD
+=======
       totalMahasiswa: daftarMahasiswa.length,
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
       ruangF6: daftarRuangan.filter(r => r.gedung === 'F6').length,
       ruangF4: daftarRuangan.filter(r => r.gedung === 'F4').length
     };

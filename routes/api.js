@@ -1,5 +1,24 @@
 const express = require('express');
 const apiController = require('../controllers/apiController');
+<<<<<<< HEAD
+
+const router = express.Router();
+
+router.get('/status', apiController.status);
+router.get('/jadwal', apiController.jadwal);
+router.post('/jadwal/prakrs', apiController.rekomendasiPrakrs);
+router.post('/jadwal/revisi', apiController.revisiJadwal);
+router.post('/jadwal/publish', apiController.publishJadwal);
+router.get('/master', apiController.master);
+router.post('/master', apiController.tambahMaster);
+router.put('/master/dosen/:id', apiController.updateDosen);
+router.delete('/master/dosen/:id', apiController.deleteDosen);
+router.get('/constraints', apiController.constraints);
+router.post('/constraints/preferensi', apiController.simpanPreferensiDosen);
+router.post('/constraints/hard', apiController.toggleConstraint);
+router.post('/generate', apiController.generate);
+router.get('/produk', apiController.produk);
+=======
 const authRoutes = require('./api/auth');
 const { verifyToken } = require('../middlewares/auth');
 const { authorizeRole } = require('../middlewares/rbac');
@@ -51,5 +70,6 @@ router.get('/admin/backup-postgres', verifyToken, authorizeRole('admin'), apiCon
 router.use('/jadwal', jadwalRoutes);
 router.use('/constraints', constraintRoutes);
 router.use('/notifikasi', notifikasiRoutes);
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 
 module.exports = router;
