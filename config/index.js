@@ -19,5 +19,11 @@ module.exports = {
     return process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
   },
   jwtSecret: process.env.JWT_SECRET || '',
+  get telegramBotToken() {
+    return (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  },
+  get telegramChatId() {
+    return (process.env.TELEGRAM_CHAT_ID || '').trim();
+  },
 };
 
