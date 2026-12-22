@@ -102,14 +102,14 @@ Waktu: 22 Des 2026, 13.00 WIB
 
 ### Bukti Pengujian Notifikasi
 
-Proses bisnis dijalankan melalui halaman web Jadwalin:
+Riwayat notifikasi di chat `JadwalinBot` dari proses bisnis web (Tes Tahap 1, Preferensi Dosen `Ir. Asroni, S.T., M.Eng`, Simpan Pra-KRS `Andi Pratama / 20240140001`, dan Publikasi Jadwal `v1.0` — 28 sesi, 0 bentrok):
 
-![Proses Bisnis pada Aplikasi Web](./week14-web-process.jpeg)
+![Riwayat Notifikasi Proses Bisnis pada Chat JadwalinBot](./week14-web-process.jpeg)
 
-Notifikasi otomatis diterima oleh admin melalui Telegram:
+Notifikasi push real-time di perangkat admin saat preferensi dosen disimpan:
 
-![Notifikasi Diterima di Telegram Admin](./week14-telegram-notif1.jpeg)
-![Notifikasi Diterima di Telegram Admin](./week14-telegram-notif2.jpeg)
+![Notifikasi Push Banner di Perangkat Admin](./week14-telegram-notif1.jpeg)
+![Detail Notifikasi Push di Perangkat Admin](./week14-telegram-notif2.jpeg)
 
 ---
 
@@ -138,10 +138,10 @@ Untuk pengguna selain `TELEGRAM_CHAT_ID`, perintah `/status`, `/preferensi`, dan
 
 | No | Skenario | Langkah | Hasil yang Diharapkan | Status |
 |---|---|---|---|---|
-| 1 | Jalankan web & bot bersamaan | Jalankan `npm run dev` dengan `.env` valid | Server Express berjalan dan terminal menampilkan `[Telegram Bot] Aktif dengan mode Long Polling (/start, /status, /preferensi, /konflik).` tanpa error polling | [Diisi sesuai hasil uji] |
-| 2 | Proses bisnis web → notifikasi Telegram | Login melalui web dan lakukan simpan preferensi dosen / Pra-KRS / revisi / publikasi jadwal | Data tersimpan di aplikasi web dan notifikasi otomatis masuk ke Telegram admin setelah proses berhasil | [Diisi sesuai hasil uji] |
-| 3 | Bot command mengambil data backend | Kirim `/start`, `/status`, `/preferensi`, `/konflik` dari akun admin | Bot membalas sesuai data riil aplikasi (bukan balasan statis) | [Diisi sesuai hasil uji] |
-| 4 | Otorisasi non-admin | Kirim `/status`, `/preferensi`, atau `/konflik` dari chat ID selain `TELEGRAM_CHAT_ID` | Bot membalas `⛔ Akses ditolak` dan tidak membocorkan data aplikasi | [Diisi sesuai hasil uji] |
+| 1 | Jalankan web & bot bersamaan | Jalankan `npm run dev` dengan `.env` valid | Server Express berjalan dan terminal menampilkan `[Telegram Bot] Aktif dengan mode Long Polling (/start, /status, /preferensi, /konflik).` tanpa error polling | Berhasil |
+| 2 | Proses bisnis web → notifikasi Telegram | Login melalui web dan lakukan simpan preferensi dosen / Pra-KRS / revisi / publikasi jadwal | Data tersimpan di aplikasi web dan notifikasi otomatis masuk ke Telegram admin setelah proses berhasil | Berhasil (Preferensi Dosen, Simpan Pra-KRS `20240140001`, Publikasi Jadwal `v1.0`) |
+| 3 | Bot command mengambil data backend | Kirim `/start`, `/status`, `/preferensi`, `/konflik` dari akun admin | Bot membalas sesuai data riil aplikasi (bukan balasan statis) | Berhasil (`/start`, `/status`, `/preferensi`, `/konflik` — Sumber Data: PostgreSQL) |
+| 4 | Otorisasi non-admin | Kirim `/status`, `/preferensi`, atau `/konflik` dari chat ID selain `TELEGRAM_CHAT_ID` | Bot membalas `⛔ Akses ditolak` dan tidak membocorkan data aplikasi | Terverifikasi otomatis (`botCommands.test.js`) |
 | 5 | Ketahanan saat notifikasi gagal (fail-safe) | Simulasikan error pengiriman Telegram saat menjalankan proses bisnis | Proses bisnis web tetap berhasil (HTTP 200), error hanya dicatat ke log server | Terverifikasi otomatis (`telegramService.test.js`) |
 
 ### Validasi Otomatis (`npm test`)
@@ -150,17 +150,30 @@ Pengujian otomatis Vitest + Supertest dijalankan dengan hasil **11 test files, 5
 - `tests/unit/services/telegramService.test.js` (6 test): validasi `isAdminChat`, skip saat env kosong/placeholder, pengiriman via `bot.api.sendMessage`, sifat fail-safe saat API gagal, formatter 4 notifikasi bisnis, dan uji integrasi `POST /api/jadwal/prakrs/simpan` tetap HTTP `200` ketika Telegram menolak dengan error.
 - `tests/unit/services/botCommands.test.js` (6 test): formatter status/preferensi/konflik, registrasi 4 command, perilaku `/start`, penolakan non-admin tanpa memanggil backend, respons data untuk admin, dan error handling ramah.
 
+Ringkasan output terminal `npm test`:
+
+```text
+ Test Files  11 passed (11)
+      Tests  58 passed (58)
+   Duration  4.20s
+```
+
+![Hasil Pengujian Otomatis npm test](./week14-test-result.png)
+
 ### Analisis Kendala & Solusi
 
 1. **Perubahan API pada `node-telegram-bot-api` v2.5.0**
+   - *Sumber temuan:* Error runtime saat uji koneksi Tahap 1 (`node -e "require('./services/telegramService').sendAdminMessage(...)"`) yang menghasilkan `TypeError: TelegramBot is not a constructor`, dilanjutkan inspeksi `node_modules/node-telegram-bot-api/package.json` (v2.5.0) dan `README.md` / `dist/core/bot.d.cts`.
    - *Kendala:* Pemasangan `npm install node-telegram-bot-api` menginstal versi terbaru **v2.5.0** yang merupakan rewrite penuh tanpa kompatibilitas v1, sehingga `new TelegramBot(...)` memunculkan `TypeError: TelegramBot is not a constructor`.
    - *Solusi:* Menyesuaikan `config/telegram.js`, `services/telegramService.js`, `bot/bot.js`, dan seluruh command handler ke API v2.5.0 (`const { Bot } = require('node-telegram-bot-api')`, `bot.api.sendMessage({ chat_id, text })`, `bot.command(name, ctx => ctx.reply(...))`, `bot.startPolling(...)`, `bot.isRunning()`, `bot.stop()`, dan `bot.close()`).
 
 2. **Batas waktu Pra-KRS (`published_at`) sudah lewat pada database seed**
+   - *Sumber temuan:* Uji manual halaman Pra-KRS saat login sebagai Mahasiswa (`20240140001`), dilanjutkan penelusuran fungsi `validatePraKrsAccess()` di `controllers/apiController.js` serta data awal `seeders/20261116000007-seed-periode-dan-jadwal.js`.
    - *Kendala:* Validasi `validatePraKrsAccess()` membandingkan kolom `published_at` periode aktif terhadap tanggal hari ini; jika database di-seed pada tanggal sebelumnya, akses Pra-KRS Mahasiswa tertutup otomatis.
    - *Solusi:* Memperbarui batas waktu periode aktif melalui panel Admin (**Data Master → Periode**) ke tanggal masa depan dengan status `Terpublikasi` sebelum melakukan uji simpan Pra-KRS.
 
 3. **Kebocoran `.env` lokal saat `npm test`**
+   - *Sumber temuan:* Log `stderr` saat menjalankan `npm test` pada `tests/integration/security.test.js` (`[Telegram] Gagal mengirim notifikasi ke admin: Network request failed: sendMessage`), dilanjutkan penelusuran ke `dotenv.config({ override: true })` di `config/index.js` yang menimpa placeholder `tests/setup/test-setup.js`.
    - *Kendala:* Getter `geminiApiKey` dan `geminiModel` di `config/index.js` memanggil `dotenv.config({ override: true })`, sehingga saat `getBaseData()` dipanggil dalam pengujian integrasi, nilai placeholder Telegram dari `tests/setup/test-setup.js` tertimpa oleh `.env` lokal.
    - *Solusi:* Menambahkan guard `if (process.env.NODE_ENV !== 'test')` pada kedua getter di `config/index.js` agar pengujian otomatis tetap terisolasi dan tidak pernah mengirim notifikasi ke Telegram nyata.
 
