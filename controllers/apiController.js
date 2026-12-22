@@ -5,6 +5,7 @@ const ConstraintModel = require('../models/constraintModel');
 const aiSolverService = require('../services/aiSolverService');
 const notifikasiService = require('../services/notifikasiService');
 const telegramService = require('../services/telegramService');
+const jadwalSummaryService = require('../services/jadwalSummaryService');
 const db = require('../models');
 const config = require('../config');
 const { sanitizeText } = require('../utils/sanitize');
@@ -142,21 +143,41 @@ async function validatePraKrsAccess() {
   return null;
 }
 
-exports.status = (req, res) => {
-  const jadwalStatus = JadwalModel.getStatus();
-  res.json({
-    status: 'ok',
-    aplikasi: config.appName,
-    deskripsi: 'AI Powered Smart Course Scheduling System - TI UMY',
-    uptimeDetik: Math.round(process.uptime()),
-    waktuServer: new Date().toISOString(),
-    statusJadwal: jadwalStatus.status,
-    totalKonflik: jadwalStatus.totalKonflik,
-    daftarKonflik: jadwalStatus.daftarKonflik,
-    totalSesi: jadwalStatus.totalSesi,
-    zeroClash: jadwalStatus.zeroClashConfirmed,
-    environment: config.nodeEnv
-  });
+exports.status = async (req, res) => {
+  try {
+    const summary = await jadwalSummaryService.getSystemSummary();
+    return res.json({
+      status: 'ok',
+      aplikasi: config.appName,
+      deskripsi: 'AI Powered Smart Course Scheduling System - TI UMY',
+      uptimeDetik: Math.round(process.uptime()),
+      waktuServer: new Date().toISOString(),
+      statusJadwal: summary.statusJadwal,
+      totalKonflik: summary.totalKonflik,
+      daftarKonflik: summary.daftarKonflik,
+      totalSesi: summary.totalSesi,
+      zeroClash: summary.zeroClash,
+      environment: config.nodeEnv,
+      periode: summary.periode,
+      master: summary.master,
+      dataSource: summary.dataSource,
+    });
+  } catch (err) {
+    const jadwalStatus = JadwalModel.getStatus();
+    return res.json({
+      status: 'ok',
+      aplikasi: config.appName,
+      deskripsi: 'AI Powered Smart Course Scheduling System - TI UMY',
+      uptimeDetik: Math.round(process.uptime()),
+      waktuServer: new Date().toISOString(),
+      statusJadwal: jadwalStatus.status,
+      totalKonflik: jadwalStatus.totalKonflik,
+      daftarKonflik: jadwalStatus.daftarKonflik,
+      totalSesi: jadwalStatus.totalSesi,
+      zeroClash: jadwalStatus.zeroClashConfirmed,
+      environment: config.nodeEnv,
+    });
+  }
 };
 
 exports.jadwal = (req, res) => {
