@@ -11,11 +11,15 @@ module.exports = {
   logDir: path.join(__dirname, '..', process.env.LOG_DIR || 'logs'),
   logFile: process.env.LOG_FILE || 'logger.md',
   get geminiApiKey() {
-    dotenv.config({ override: true });
+    if (process.env.NODE_ENV !== 'test') {
+      dotenv.config({ override: true });
+    }
     return process.env.GEMINI_API_KEY || '';
   },
   get geminiModel() {
-    dotenv.config({ override: true });
+    if (process.env.NODE_ENV !== 'test') {
+      dotenv.config({ override: true });
+    }
     return process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
   },
   jwtSecret: process.env.JWT_SECRET || '',
