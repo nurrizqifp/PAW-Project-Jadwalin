@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <%- include('partials/head', { judul: judul }) %>
 <%- include('partials/navbar') %>
 
@@ -2306,3 +2307,366 @@
 </script>
 
 <%- include('partials/footer') %>
+=======
+<%- include('partials/head', { judul: typeof judul !=='undefined' ? judul
+  : 'Jadwalin — Jadwal Kuliah TI UMY Bebas Bentrok' }) %>
+  <%- include('partials/navbar') %>
+
+    <!-- ==================== ANIMATED BRAND AURORA HERO SECTION ==================== -->
+    <section class="relative hero-cosmic-aurora border-b border-zinc-200/80 dark:border-zinc-800/80 py-16 sm:py-24 overflow-hidden transition-colors">
+      <!-- Glow Aurora Blobs: Deep Navy Blue (Left) & Amber Gold (Right) -->
+      <div class="aurora-blob-blue"></div>
+      <div class="aurora-blob-yellow"></div>
+
+      <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
+
+        <!-- Academic Badge (Badge Elegan) -->
+        <div
+          class="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/80 px-4 py-1.5 text-xs font-semibold text-blue-900 dark:border-blue-800/60 dark:bg-blue-950/75 dark:text-blue-200 shadow-xs backdrop-blur-md">
+          <span class="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-mono font-bold text-amber-900 border border-amber-300/60 dark:bg-amber-400/20 dark:text-amber-300 dark:border-amber-400/30">
+            <%= typeof appVersion !== 'undefined' ? appVersion : 'v.21' %>
+          </span>
+          <span class="text-blue-900 dark:text-blue-200">Bebas Tabrakan Ruang & Dosen</span>
+        </div>
+
+        <!-- Punchy Headline with Brand Colors & Wavy Underline -->
+        <div class="space-y-3">
+          <h1
+            class="font-heading text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight">
+            Temukan Jadwal Kuliahmu <br class="hidden sm:inline">
+            Secara <span class="relative inline-block text-amber-600 dark:text-amber-400 font-extrabold whitespace-nowrap">
+              Instan & Pasti
+              <!-- Garis Meliuk-Liuk (Wavy Underline) -->
+              <svg class="absolute -bottom-2.5 left-0 w-full h-3 text-amber-500 dark:text-amber-400 overflow-visible" viewBox="0 0 120 12"
+                fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 7C18 1 32 13 48 7C64 1 78 13 94 7C104 3 112 5 118 7" stroke="currentColor" stroke-width="3.5"
+                  stroke-linecap="round" />
+              </svg>
+            </span>.
+          </h1>
+          <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+            Distribusi jadwal kuliah resmi Prodi Teknologi Informasi UMY. Masuk ke akun civitas untuk melihat jadwal perkuliahan, pengisian Pra-KRS, dan pengelolaan akademik.
+          </p>
+        </div>
+
+        <!-- Hero CTA Actions (Least Privilege: Akses Jadwal & Pra-KRS melalui Login) -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <a href="/login"
+            class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0c2b5e] hover:bg-[#081d40] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md border border-blue-900/40 transition-all">
+            <i class="ph ph-sign-in text-base text-amber-400"></i>
+            <span>Masuk Sistem</span>
+          </a>
+          <a href="/info"
+            class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-200 bg-white/90 hover:bg-zinc-50 px-5 py-2.5 text-xs sm:text-sm font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-100 dark:hover:bg-zinc-800 shadow-xs transition-all">
+            <i class="ph ph-book-open text-base text-amber-500"></i>
+            <span>Panduan Akademik</span>
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== LIVE RESULTS & FEATURE-FIRST SCHEDULE GRID ==================== -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-12">
+
+      <!-- Search Result Summary Bar -->
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+        <div class="flex items-center gap-2.5">
+          <h2 id="result-heading" class="font-heading text-lg font-bold text-zinc-900 dark:text-zinc-50">
+            Hasil Jadwal Perkuliahan
+          </h2>
+          <span id="result-count-badge"
+            class="rounded-full bg-blue-50 dark:bg-blue-950/60 px-3 py-0.5 text-xs font-semibold text-blue-900 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+            4 Sesi Ditemukan
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" type="button"
+            class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 shadow-sm transition-colors">
+            <i class="ph ph-printer text-sm"></i>
+            <span>Cetak Halaman Ini</span>
+          </button>
+          <a href="/jadwal"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300">
+            <span>Buka Kalender Grid Penuh</span>
+            <i class="ph ph-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Interactive Live Schedule Cards Grid (Hi-Fi Clean Cards) -->
+      <div id="schedule-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <!-- Card 1: PBO (Lab Praktikum) -->
+        <div
+          class="schedule-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-600 transition-all space-y-3"
+          data-day="Senin" data-class="B" data-ruang="lab" data-peminatan="se"
+          data-search="pemrograman berorientasi objek pbo bambang lab multimedia praktikum software engineering se">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-zinc-900 dark:text-zinc-100">Senin, 08:00 - 09:40</span>
+            <span
+              class="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">Kelas
+              B</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-bold text-zinc-900 dark:text-zinc-50">Pemrograman Berorientasi Objek
+            </h3>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">Dr. Ir. Bambang Triatmaja, M.Kom.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+            <div class="flex items-center gap-1.5 text-blue-900 dark:text-blue-300 font-semibold text-xs">
+              <i class="ph ph-flask text-amber-500"></i>
+              <span>Lab Komputer Multimedia</span>
+            </div>
+            <span class="text-xs text-zinc-500 font-medium">3 SKS · Teori & Lab</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Basis Data -->
+        <div
+          class="schedule-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-600 transition-all space-y-3"
+          data-day="Selasa" data-class="B" data-ruang="reguler" data-peminatan="se"
+          data-search="basis data dwi astuti ruang f3 102 reguler software engineering se">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-zinc-900 dark:text-zinc-100">Selasa, 10:00 - 11:40</span>
+            <span
+              class="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">Kelas
+              B</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-bold text-zinc-900 dark:text-zinc-50">Basis Data</h3>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">Dwi Astuti, S.Kom., M.Cs.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+            <div class="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 font-medium">
+              <i class="ph ph-door"></i>
+              <span>Ruang F3-102 (Reguler)</span>
+            </div>
+            <span class="text-xs text-zinc-500 font-medium">3 SKS · Wajib</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Kecerdasan Buatan -->
+        <div
+          class="schedule-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-600 transition-all space-y-3"
+          data-day="Rabu" data-class="B" data-ruang="reguler" data-peminatan="ai"
+          data-search="kecerdasan buatan ai data hendra prasetyo ruang f3 202 reguler">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-zinc-900 dark:text-zinc-100">Rabu, 08:00 - 09:40</span>
+            <span
+              class="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">Kelas
+              B</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-bold text-zinc-900 dark:text-zinc-50">Kecerdasan Buatan</h3>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">Hendra Prasetyo, Ph.D.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+            <div class="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 font-medium">
+              <i class="ph ph-door"></i>
+              <span>Ruang F3-202 (Reguler)</span>
+            </div>
+            <span class="text-xs text-zinc-500 font-medium">3 SKS · Jalur AI</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Jaringan Komputer (Lab) -->
+        <div
+          class="schedule-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-600 transition-all space-y-3"
+          data-day="Kamis" data-class="B" data-ruang="lab" data-peminatan="net"
+          data-search="jaringan komputer net praktikum lab jaringan fajar">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-zinc-900 dark:text-zinc-100">Kamis, 12:15 - 13:55</span>
+            <span
+              class="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">Kelas
+              B</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-bold text-zinc-900 dark:text-zinc-50">Jaringan Komputer</h3>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">Ir. Fajar Suryawan, M.T.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+            <div class="flex items-center gap-1.5 text-blue-900 dark:text-blue-300 font-semibold text-xs">
+              <i class="ph ph-flask text-amber-500"></i>
+              <span>Lab Jaringan Komputer</span>
+            </div>
+            <span class="text-xs text-zinc-500 font-medium">3 SKS · Jalur Cyber Net</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Empty State Handler -->
+      <div id="schedule-empty-state" class="hidden empty-state space-y-3">
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-800 dark:bg-zinc-800 dark:text-zinc-300">
+          <i class="ph ph-magnifying-glass text-2xl"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-heading text-base font-bold text-zinc-900 dark:text-zinc-100">Jadwal Tidak Ditemukan</h3>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm">
+            Tidak ada jadwal perkuliahan yang sesuai dengan kombinasi pencarian atau filter yang dipilih.
+          </p>
+        </div>
+        <button id="btn-reset-filter" type="button"
+          class="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#0c2b5e] hover:bg-[#081d40] px-4 py-2 text-xs font-semibold text-white transition-colors">
+          <i class="ph ph-arrow-counter-clockwise"></i>
+          <span>Reset Seluruh Filter</span>
+        </button>
+      </div>
+
+      <!-- ==================== RESTRICTED DOSEN & AKADEMIK ACCESS ==================== -->
+      <section
+        class="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/60 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-1.5 text-center md:text-left">
+          <div
+            class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-900 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+            <i class="ph ph-lock-key"></i>
+            <span>Area Terproteksi</span>
+          </div>
+          <h3 class="font-heading text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            Portal Khusus Dosen & Staf Akademik
+          </h3>
+          <p class="text-xs text-zinc-600 dark:text-zinc-400 max-w-xl">
+            Kelola jadwal mengajar, pengajuan hari bebas riset dosen, konfigurasi aturan jeda ibadah, dan optimasi
+            jadwal otomatis melalui akun resmi.
+          </p>
+        </div>
+
+        <a href="/login"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0c2b5e] hover:bg-[#081d40] px-6 py-2 text-xs font-semibold text-white transition-all shadow-sm shrink-0">
+          <i class="ph ph-sign-in text-base text-amber-400"></i>
+          <span>Masuk Portal Civitas</span>
+        </a>
+      </section>
+
+    </main>
+
+    <!-- Client-side Interactive Filter Script for Search Bar & Filters -->
+    <script>
+      (function () {
+        const input = document.getElementById('quick-search-input');
+        const clearBtn = document.getElementById('quick-clear-btn');
+        const dayBtns = document.querySelectorAll('.filter-day-btn');
+        const classSelect = document.getElementById('filter-kelas-select');
+        const ruangSelect = document.getElementById('filter-ruang-select');
+        const peminatanSelect = document.getElementById('filter-peminatan-select');
+        const cards = document.querySelectorAll('.schedule-card');
+        const countBadge = document.getElementById('result-count-badge');
+        const emptyState = document.getElementById('schedule-empty-state');
+        const resetBtn = document.getElementById('btn-reset-filter');
+
+        let activeDay = '';
+        let activeClass = 'B';
+        let activeRuang = '';
+        let activePeminatan = '';
+
+        function filterCards() {
+          const q = (input.value || '').trim().toLowerCase();
+          if (clearBtn) {
+            clearBtn.classList.toggle('hidden', q.length === 0);
+          }
+
+          let visibleCount = 0;
+          cards.forEach(card => {
+            const cardDay = card.getAttribute('data-day') || '';
+            const cardClass = card.getAttribute('data-class') || '';
+            const cardRuang = card.getAttribute('data-ruang') || '';
+            const cardPeminatan = card.getAttribute('data-peminatan') || '';
+            const cardSearch = card.getAttribute('data-search') || '';
+
+            const matchDay = !activeDay || cardDay === activeDay;
+            const matchClass = !activeClass || cardClass === activeClass;
+            const matchRuang = !activeRuang || cardRuang === activeRuang;
+            const matchPeminatan = !activePeminatan || cardPeminatan === activePeminatan;
+            const matchQuery = !q || cardSearch.includes(q);
+
+            if (matchDay && matchClass && matchRuang && matchPeminatan && matchQuery) {
+              card.classList.remove('hidden');
+              visibleCount++;
+            } else {
+              card.classList.add('hidden');
+            }
+          });
+
+          if (countBadge) {
+            countBadge.textContent = `${visibleCount} Sesi Ditemukan`;
+          }
+
+          if (emptyState) {
+            emptyState.classList.toggle('hidden', visibleCount > 0);
+          }
+        }
+
+        if (input) input.addEventListener('input', filterCards);
+        if (clearBtn) clearBtn.addEventListener('click', () => {
+          input.value = '';
+          filterCards();
+          input.focus();
+        });
+
+        const activeDayBtnClass = 'filter-day-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#0c2b5e] text-white dark:bg-white dark:text-zinc-950 shadow-xs transition-colors shrink-0';
+        const inactiveDayBtnClass = 'filter-day-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors shrink-0';
+
+        dayBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            dayBtns.forEach(b => {
+              b.className = inactiveDayBtnClass;
+            });
+            btn.className = activeDayBtnClass;
+            activeDay = btn.getAttribute('data-filter-day');
+            filterCards();
+          });
+        });
+
+        if (classSelect) {
+          classSelect.addEventListener('change', (e) => {
+            activeClass = e.target.value;
+            filterCards();
+          });
+        }
+
+        if (ruangSelect) {
+          ruangSelect.addEventListener('change', (e) => {
+            activeRuang = e.target.value;
+            filterCards();
+          });
+        }
+
+        if (peminatanSelect) {
+          peminatanSelect.addEventListener('change', (e) => {
+            activePeminatan = e.target.value;
+            filterCards();
+          });
+        }
+
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            if (input) input.value = '';
+            activeDay = '';
+            activeClass = '';
+            activeRuang = '';
+            activePeminatan = '';
+            if (classSelect) classSelect.value = '';
+            if (ruangSelect) ruangSelect.value = '';
+            if (peminatanSelect) peminatanSelect.value = '';
+            dayBtns.forEach((b, idx) => {
+              if (idx === 0) {
+                b.className = activeDayBtnClass;
+              } else {
+                b.className = inactiveDayBtnClass;
+              }
+            });
+            filterCards();
+          });
+        }
+
+        // Trigger initial filter
+        filterCards();
+      })();
+    </script>
+
+    <%- include('partials/footer') %>
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8

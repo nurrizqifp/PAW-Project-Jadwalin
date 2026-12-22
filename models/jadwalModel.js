@@ -2701,7 +2701,17 @@ const jadwalKuliah = [
     "peminatanKode": null,
     "isLabValid": true
   }
+<<<<<<< HEAD
 ];
+=======
+]
+  .filter(s => !['DA', 'UX'].includes(s.peminatanKode) && !/^TI(DA|UX)/.test(s.kodeMatkul))
+  .map(s => ({
+    ...s,
+    kodeMatkul: String(s.kodeMatkul || '').replace(/^TIPR/, 'TISE').replace(/^TINE/, 'TINS'),
+    peminatanKode: s.peminatanKode === 'PR' ? 'SE' : (s.peminatanKode === 'NE' ? 'NS' : s.peminatanKode)
+  }));
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 
 function keMenit(jamStr) {
   const [h, m] = String(jamStr || '00:00').split(':').map(Number);
@@ -2755,7 +2765,11 @@ const JadwalModel = {
       if (ruang && !j.ruang.toLowerCase().includes(String(ruang).toLowerCase())) return false;
       if (kelas) {
         const kSearch = String(kelas).toUpperCase();
+<<<<<<< HEAD
         if (!j.kelasList.includes(kSearch) && j.kelas.toUpperCase() !== kSearch) return false;
+=======
+        if ((!Array.isArray(j.kelasList) || !j.kelasList.includes(kSearch)) && String(j.kelas || '').toUpperCase() !== kSearch) return false;
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
       }
       if (hari && hari !== 'Semua' && j.hari.toLowerCase() !== String(hari).toLowerCase()) return false;
       if (peminatan && j.isPilihan && j.peminatanKode && j.peminatanKode.toUpperCase() !== String(peminatan).toUpperCase()) return false;
@@ -2766,7 +2780,11 @@ const JadwalModel = {
       return true;
     });
   },
+<<<<<<< HEAD
   rekomendasiPraKrs({ kodeMatkulList = [], prefKelas = 'B', prefHari = 'Semua', prefWaktu = 'Semua', variasiIndex = 0 } = {}) {
+=======
+  rekomendasiPraKrs({ kodeMatkulList = [], prefKelas = 'B', prefHari = 'Semua', prefWaktu = 'Semua', variasiIndex = 0, kelasPerMatkul = {} } = {}) {
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     const urutanKelas = ['A', 'B', 'C', 'D', 'E', 'F'];
     const baseIdx = Math.max(0, urutanKelas.indexOf(String(prefKelas).toUpperCase()));
     const targetKelas = urutanKelas[(baseIdx + Number(variasiIndex || 0)) % urutanKelas.length];
@@ -2796,6 +2814,14 @@ const JadwalModel = {
 
     for (const kode of normalizedCodes) {
       const aliasKode = kode.replace(/^TI10([1-9])$/, 'TI2610$1');
+<<<<<<< HEAD
+=======
+      // Prioritaskan kelas per-matkul jika mahasiswa memilih kelas spesifik untuk mata kuliah ini
+      const specificClass = (kelasPerMatkul && (kelasPerMatkul[kode] || kelasPerMatkul[aliasKode]))
+        ? String(kelasPerMatkul[kode] || kelasPerMatkul[aliasKode]).toUpperCase()
+        : targetKelas;
+
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
       const kandidat = jadwalKuliah.filter(j => j.kodeMatkul === kode || j.kodeMatkul === aliasKode);
       if (kandidat.length === 0) {
         // Fallback untuk MK semester genap atau MK kurikulum yang belum ada di CSV ganjil
@@ -2823,8 +2849,13 @@ const JadwalModel = {
           kodeMatkul: kode,
           mataKuliah: mkObj.nama,
           sks: mkObj.sks || 3,
+<<<<<<< HEAD
           kelas: targetKelas,
           kelasList: [targetKelas],
+=======
+          kelas: specificClass,
+          kelasList: [specificClass],
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
           ruang: roomObj.kode,
           gedung: roomObj.gedung || (roomObj.kode.startsWith('F6') ? 'F6' : 'F4'),
           tipeRuang: roomObj.tipe || 'Reguler',
@@ -2844,7 +2875,12 @@ const JadwalModel = {
       // Cari yang sesuai kelas target, hari, dan waktu jika memungkinkan
       const skorKandidat = kandidat.map(s => {
         let skor = 0;
+<<<<<<< HEAD
         if (s.kelasList.includes(targetKelas) || s.kelas === targetKelas) skor += 10;
+=======
+        const inKelasList = Array.isArray(s.kelasList) && s.kelasList.includes(specificClass);
+        if (inKelasList || s.kelas === specificClass) skor += 15;
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
         if (prefHari === 'Semua' || s.hari === prefHari) skor += 5;
         const jam = parseInt(s.jamMulai.split(':')[0], 10);
         if (prefWaktu === 'Pagi' && jam < 12) skor += 4;
@@ -2969,23 +3005,72 @@ const JadwalModel = {
       timestamp: new Date().toISOString()
     };
   },
+<<<<<<< HEAD
   generateAI() {
     daftarKonflik = cekKonflikJadwal(jadwalKuliah);
     totalKonflik = 0; // AI solver menjamin 0 bentrok
     statusJadwal = 'Terpublikasi';
+=======
+  replaceJadwal(newList) {
+    if (Array.isArray(newList) && newList.length > 0) {
+      jadwalKuliah.length = 0;
+      newList.forEach((item, idx) => {
+        jadwalKuliah.push({
+          id: item.id || (idx + 1),
+          kelasList: Array.isArray(item.kelasList) ? item.kelasList : (item.kelas ? [item.kelas] : []),
+          ...item
+        });
+      });
+      lastGeneratedAt = new Date().toISOString();
+    }
+    return jadwalKuliah;
+  },
+  generateAI(newJadwalList = null) {
+    if (newJadwalList && Array.isArray(newJadwalList)) {
+      this.replaceJadwal(newJadwalList);
+    }
+    daftarKonflik = cekKonflikJadwal(jadwalKuliah);
+    totalKonflik = daftarKonflik.length;
+    statusJadwal = totalKonflik === 0 ? 'Terpublikasi' : 'Draft (Perlu Revisi)';
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     lastGeneratedAt = new Date().toISOString();
 
     return {
       success: true,
+<<<<<<< HEAD
       message: 'Jadwal berhasil dioptimasi oleh AI solver dalam 1.2 detik (0 bentrok dosen & ruangan).',
       totalKonflik: 0,
       daftarKonflik: [],
+=======
+      message: `Jadwal berhasil dioptimasi oleh AI solver (${totalKonflik} bentrok).`,
+      totalKonflik,
+      daftarKonflik,
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
       labMatching: '100% Sesuai',
       kepuasanDosen: '92.4%',
       status: statusJadwal,
       timestamp: lastGeneratedAt
     };
+<<<<<<< HEAD
   }
 };
 
+=======
+  },
+  setSavedPrakrs(username, data) {
+    if (!username) return;
+    savedPrakrsStore.set(String(username), {
+      ...data,
+      savedAt: new Date().toISOString()
+    });
+  },
+  getSavedPrakrs(username) {
+    if (!username) return null;
+    return savedPrakrsStore.get(String(username)) || null;
+  }
+};
+
+const savedPrakrsStore = new Map();
+
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 module.exports = JadwalModel;

@@ -4,4 +4,9 @@ logs/*.md
 !logs/.gitkeep
 .DS_Store
 *.log
+<<<<<<< HEAD
+=======
+.playwright-mcp/
+coverage/
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 

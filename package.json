@@ -5,7 +5,23 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
+<<<<<<< HEAD
     "dev": "nodemon app.js"
+=======
+    "dev": "nodemon app.js",
+    "db:create": "npx sequelize-cli db:create",
+    "db:drop": "npx sequelize-cli db:drop",
+    "db:migrate": "npx sequelize-cli db:migrate",
+    "db:migrate:undo": "npx sequelize-cli db:migrate:undo:all",
+    "db:seed": "npx sequelize-cli db:seed:all",
+    "db:seed:undo": "npx sequelize-cli db:seed:undo:all",
+    "db:setup": "npx sequelize-cli db:create && npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all",
+    "db:reset": "npx sequelize-cli db:migrate:undo:all && npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   },
   "repository": {
     "type": "git",
@@ -19,15 +35,32 @@
   },
   "homepage": "https://github.com/nurrizqifp/PAW-Project-Jadwalin#readme",
   "dependencies": {
+<<<<<<< HEAD
     "dotenv": "^18.0.9",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
+=======
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.9",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.2",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "pg": "^8.23.1",
     "sequelize": "^6.37.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+<<<<<<< HEAD
     "nodemon": "^3.1.14",
     "sequelize-cli": "^6.6.5"
+=======
+    "@vitest/coverage-v8": "^5.1.1",
+    "nodemon": "^3.1.14",
+    "sequelize-cli": "^6.6.5",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.1"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   }
 }

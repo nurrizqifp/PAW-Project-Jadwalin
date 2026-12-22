@@ -1,4 +1,5 @@
 const { Sequelize } = require('sequelize');
+<<<<<<< HEAD
 require('dotenv').config();
 
 const dbConfig = {
@@ -35,12 +36,45 @@ const connectDatabase = async () => {
     return sequelize;
   } catch (error) {
     console.warn('Database belum aktif / tidak terhubung (menggunakan model statis memory):', error.message);
+=======
+const dbConfigs = require('./config');
+
+const env = process.env.NODE_ENV || 'development';
+const currentConfig = dbConfigs[env] || dbConfigs.development;
+
+const sequelize = new Sequelize(
+  currentConfig.database,
+  currentConfig.username,
+  currentConfig.password,
+  {
+    host: currentConfig.host,
+    port: currentConfig.port,
+    dialect: currentConfig.dialect,
+    logging: currentConfig.logging,
+  }
+);
+
+const connectDatabase = async () => {
+  try {
+    await sequelize.authenticate();
+    console.log('[Database] PostgreSQL terhubung dengan sukses.');
+    return sequelize;
+  } catch (error) {
+    console.warn('[Database] Belum aktif / tidak terhubung (menggunakan fallback memori jika offline):', error.message);
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     return null;
   }
 };
 
 module.exports = {
+<<<<<<< HEAD
   dbConfig,
   connectDatabase,
   getSequelize: () => sequelize,
+=======
+  dbConfig: currentConfig,
+  connectDatabase,
+  getSequelize: () => sequelize,
+  sequelize,
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 };

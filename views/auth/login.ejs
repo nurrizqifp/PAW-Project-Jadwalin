@@ -1,0 +1,199 @@
+<%- include('../partials/head', { judul: 'Masuk Sistem — Jadwalin TI UMY' }) %>
+
+<div class="min-h-screen flex flex-col lg:flex-row bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
+  
+  <!-- SISI KIRI: Branding & Informasi Institusi (Split View Desktop) -->
+  <div class="hidden lg:flex lg:w-1/2 relative bg-[#0c2b5e] p-12 flex-col justify-between overflow-hidden text-white">
+    <!-- Aurora background mesh -->
+    <div class="absolute -top-20 -left-20 w-[480px] h-[480px] rounded-full bg-blue-500/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-20 -right-20 w-[480px] h-[480px] rounded-full bg-amber-400/20 blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10">
+      <a href="/" class="flex items-center space-x-3 group">
+        <img src="/logo.png" alt="Logo Jadwalin" class="h-10 w-auto object-contain">
+        <div class="flex flex-col">
+          <span class="text-xl font-bold tracking-tight text-white font-heading">Jadwalin</span>
+          <span class="text-xs text-blue-200 font-mono">TI Fakultas Teknik UMY</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="relative z-10 space-y-6 max-w-lg">
+      <div class="space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-mono font-semibold border border-amber-400/30">
+          Sistem Penjadwalan Cerdas TI
+        </span>
+        <h2 class="font-heading text-4xl font-extrabold tracking-tight leading-tight">
+          Penyusunan Jadwal Lebih Cepat, Tepat, dan Bebas Bentrok
+        </h2>
+        <p class="text-sm text-blue-100/90 leading-relaxed pt-1">
+          Didukung AI solver untuk mendistribusikan 111 sesi perkuliahan tanpa tabrakan ruang dan jam dosen, menghormati waktu ibadah sholat, dan memudahkan pemilihan Pra-KRS.
+        </p>
+      </div>
+
+      <!-- Feature Badges -->
+      <div class="grid grid-cols-2 gap-3 pt-2 text-xs font-medium">
+        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-white/10 backdrop-blur-xs border border-white/10">
+          <i class="ph ph-shield-check text-amber-400 text-lg"></i>
+          <span>Zero Hard Constraint Clash</span>
+        </div>
+        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-white/10 backdrop-blur-xs border border-white/10">
+          <i class="ph ph-moon-stars text-amber-400 text-lg"></i>
+          <span>Jeda Sholat Dhuhur Terjamin</span>
+        </div>
+        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-white/10 backdrop-blur-xs border border-white/10">
+          <i class="ph ph-calendar-check text-amber-400 text-lg"></i>
+          <span>Pengisian Pra-KRS Terpandu</span>
+        </div>
+        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-white/10 backdrop-blur-xs border border-white/10">
+          <i class="ph ph-devices text-amber-400 text-lg"></i>
+          <span>Calendar Grid Multi-Role</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="relative z-10 flex items-center justify-between text-xs text-blue-200/80 font-mono">
+      <span>Tahun Akademik 2026/2027</span>
+      <span>Jadwalin <%= typeof appVersion !== 'undefined' ? appVersion : 'v1.0.0' %></span>
+    </div>
+  </div>
+
+  <!-- SISI KANAN: Form Masuk (Split View) -->
+  <div class="flex-1 flex items-center justify-center p-6 sm:p-12 lg:p-16">
+    <div class="w-full max-w-md space-y-6">
+
+      <div class="space-y-2">
+        <div class="flex items-center gap-3 lg:hidden mb-4">
+          <img src="/logo.png" alt="Logo Jadwalin" class="h-10 w-auto">
+          <span class="font-heading font-bold text-xl text-zinc-900 dark:text-zinc-50">Jadwalin</span>
+        </div>
+        <h1 class="font-heading text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+          Masuk ke Portal Jadwalin
+        </h1>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+          Gunakan kredensial akun akademik terdaftar untuk mengakses panel perkuliahan.
+        </p>
+      </div>
+
+      <form action="/api/auth/login" method="POST" class="space-y-4 text-xs">
+        <div class="space-y-1.5">
+          <label for="username" class="block font-semibold text-zinc-700 dark:text-zinc-300">
+            Username / NIM / NIDN (3–20 Karakter)
+          </label>
+          <input id="username" name="username" type="text" required minlength="3" maxlength="20" pattern="[A-Za-z0-9._\-]{3,20}" title="Username/NIM/NIDN wajib 3–20 karakter (huruf, angka, titik, atau garis bawah)" placeholder="Contoh: rina / 20240140056 / 0512087201"
+            class="w-full min-h-[42px] rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-900 focus:border-[#0c2b5e] focus:ring-1 focus:ring-[#0c2b5e] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-amber-400 dark:focus:ring-amber-400 transition-colors">
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="password" class="block font-semibold text-zinc-700 dark:text-zinc-300">
+              Kata Sandi (6–32 Karakter)
+            </label>
+            <a href="/forgot-password"
+              class="text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 font-medium">
+              Lupa sandi?
+            </a>
+          </div>
+          <div class="relative">
+            <input id="password" name="password" type="password" required minlength="6" maxlength="32" placeholder="••••••••"
+              class="w-full min-h-[42px] rounded-lg border border-zinc-200 bg-white pl-3 pr-10 py-2 text-zinc-900 focus:border-[#0c2b5e] focus:ring-1 focus:ring-[#0c2b5e] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-amber-400 dark:focus:ring-amber-400 transition-colors">
+            <button type="button" onclick="toggleLoginPasswordEye()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1">
+              <i id="login-eye-icon" class="ph ph-eye text-base"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error-alert" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+          <div class="flex items-center gap-2">
+            <i class="ph ph-warning-circle text-base shrink-0"></i>
+            <span id="login-error-text">Username atau kata sandi tidak sesuai.</span>
+          </div>
+        </div>
+
+        <button id="login-submit-btn" type="submit"
+          class="w-full inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#0c2b5e] hover:bg-[#081d40] disabled:opacity-60 px-4 py-2 font-semibold text-white shadow-xs border border-blue-900/40 transition-colors">
+          <i class="ph ph-sign-in text-base text-amber-400"></i>
+          <span id="login-submit-label">Masuk Sekarang</span>
+        </button>
+      </form>
+
+      <!-- Pemberitahuan Privasi & Keamanan (ISO/IEC 27001 & 27018) -->
+      <div class="rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-[11px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-400">
+        <div class="flex items-start gap-2">
+          <i class="ph ph-shield-check text-sm text-[#0c2b5e] dark:text-amber-400 mt-0.5 shrink-0"></i>
+          <span>Autentikasi dilindungi enkripsi sesi JWT. Data identitas akademik (NIM/Nama/NIDN) diproses terbatas hanya untuk pengelolaan jadwal TI UMY.</span>
+        </div>
+      </div>
+
+      <div class="border-t border-zinc-100 pt-4 dark:border-zinc-800 text-center text-xs text-zinc-500">
+        <a href="/" class="hover:text-zinc-900 dark:hover:text-zinc-200 inline-flex items-center gap-1 font-medium">
+          <i class="ph ph-arrow-left"></i>
+          <span>Kembali ke Halaman Beranda</span>
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function toggleLoginPasswordEye() {
+    const input = document.getElementById('password');
+    const icon = document.getElementById('login-eye-icon');
+    if (!input || !icon) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'ph ph-eye-slash text-base text-zinc-700 dark:text-zinc-200';
+    } else {
+      input.type = 'password';
+      icon.className = 'ph ph-eye text-base text-zinc-400';
+    }
+  }
+
+  const loginForm = document.querySelector('form');
+  if (loginForm) {
+    loginForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const username = document.getElementById('username')?.value.trim() || '';
+      const password = document.getElementById('password')?.value || '';
+      const errBox = document.getElementById('login-error-alert');
+      const errText = document.getElementById('login-error-text');
+      const submitBtn = document.getElementById('login-submit-btn');
+      const submitLabel = document.getElementById('login-submit-label');
+
+      if (errBox) errBox.classList.add('hidden');
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitLabel) submitLabel.textContent = 'Memverifikasi...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.sukses) {
+          throw new Error(data.pesan || 'Username atau kata sandi tidak sesuai.');
+        }
+
+        const role = data.data?.user?.role || 'mahasiswa';
+        if (role === 'admin') {
+          window.location.href = '/admin/dashboard';
+        } else if (role === 'dosen') {
+          window.location.href = '/dosen/dashboard';
+        } else {
+          window.location.href = '/mahasiswa/dashboard';
+        }
+      } catch (err) {
+        if (errText) errText.textContent = err.message;
+        if (errBox) errBox.classList.remove('hidden');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitLabel) submitLabel.textContent = 'Masuk Sekarang';
+      }
+    });
+  }
+</script>

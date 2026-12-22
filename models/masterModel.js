@@ -229,17 +229,29 @@ const daftarRuangan = [
   {
     "id": 10,
     "kode": "F4.001",
+<<<<<<< HEAD
     "nama": "Ruang Kuliah F4.001",
     "gedung": "F4",
     "tipe": "Reguler",
+=======
+    "nama": "Laboratorium Komputer F4.001",
+    "gedung": "F4",
+    "tipe": "Laboratorium",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "kapasitas": 40
   },
   {
     "id": 11,
     "kode": "F4.002",
+<<<<<<< HEAD
     "nama": "Ruang Kuliah F4.002",
     "gedung": "F4",
     "tipe": "Reguler",
+=======
+    "nama": "Laboratorium Jaringan & Multimedia F4.002",
+    "gedung": "F4",
+    "tipe": "Laboratorium",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "kapasitas": 40
   },
   {
@@ -390,14 +402,24 @@ const kurikulumSemester = [
     "kode": "TI303",
     "nama": "Implementasi Basis Data",
     "sks": 3,
+<<<<<<< HEAD
     "kategori": "Teknologi Informasi"
+=======
+    "kategori": "Teknologi Informasi",
+    "jenis": "Praktikum"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   },
   {
     "semester": 3,
     "kode": "TI304",
     "nama": "Switching dan Wireless",
     "sks": 3,
+<<<<<<< HEAD
     "kategori": "Teknologi Informasi"
+=======
+    "kategori": "Teknologi Informasi",
+    "jenis": "Praktikum"
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   },
   {
     "semester": 3,
@@ -654,6 +676,7 @@ const kurikulumSemester = [
 ];
 const matkulPeminatan = [
   {
+<<<<<<< HEAD
     "kode": "TIPR01",
     "nama": "Pengembangan Game",
     "sks": 3,
@@ -831,10 +854,112 @@ const matkulPeminatan = [
     "semesterPenawaran": "Genap",
     "kodePeminatan": "UX",
     "peminatan": "User Experience",
+=======
+    "kode": "TISE01",
+    "nama": "Pengembangan Game",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "SE",
+    "peminatan": "Software Engineering",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TISE02",
+    "nama": "Teknologi Multimedia",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "SE",
+    "peminatan": "Software Engineering",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINS01",
+    "nama": "Blockchain",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "NS",
+    "peminatan": "Network & Cyber Security",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINS02",
+    "nama": "CyberOps",
+    "sks": 3,
+    "semesterPenawaran": "Ganjil",
+    "kodePeminatan": "NS",
+    "peminatan": "Network & Cyber Security",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TISE03",
+    "nama": "Pemrograman Web Framework",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "SE",
+    "peminatan": "Software Engineering",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TISE04",
+    "nama": "Pengembangan Aplikasi Mobile Lanjut",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "SE",
+    "peminatan": "Software Engineering",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TISE05",
+    "nama": "Pemrograman Internet of Things",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "SE",
+    "peminatan": "Software Engineering",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINS03",
+    "nama": "Core Network",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NS",
+    "peminatan": "Network & Cyber Security",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINS04",
+    "nama": "Programmable Infrastructure",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NS",
+    "peminatan": "Network & Cyber Security",
+    "jenis": "Teori"
+  },
+  {
+    "kode": "TINS05",
+    "nama": "Routing Lanjut",
+    "sks": 3,
+    "semesterPenawaran": "Genap",
+    "kodePeminatan": "NS",
+    "peminatan": "Network & Cyber Security",
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     "jenis": "Teori"
   }
 ];
 
+<<<<<<< HEAD
+=======
+const daftarMahasiswa = [
+  { id: 1, nim: '20240140001', nama: 'Andi Pratama', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'PR' },
+  { id: 2, nim: '20240140089', nama: 'Bima Eka Setiawan', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'DA' },
+  { id: 3, nim: '20240140056', nama: 'Nur Rizqi Febriansyah Putra', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'NE' },
+  { id: 4, nim: '20240140091', nama: 'Resya Glamoda Suhendri', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'UX' },
+  { id: 5, nim: '20240140075', nama: 'Nisrina Hanifah Ramadhani', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'PR' },
+  { id: 6, nim: '20240140093', nama: 'Haidar Yahya Mudhofar', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'UX' },
+  { id: 7, nim: '20240140133', nama: 'A. Muh. Fadil Asytar', angkatan: 2024, semesterAktif: 4, kodePeminatan: 'DA' }
+];
+
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
 const MasterModel = {
   getDosen() {
     return daftarDosen;
@@ -866,7 +991,11 @@ const MasterModel = {
     });
     return list;
   },
+<<<<<<< HEAD
   getMatkulForMahasiswa(semester = 5, kodePeminatan = 'PR') {
+=======
+  getMatkulForMahasiswa(semester = 5, kodePeminatan = 'SE') {
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
     const sem = Number(semester);
     const mkList = kurikulumSemester.filter(k => k.semester === sem);
     const resolved = [];
@@ -952,12 +1081,100 @@ const MasterModel = {
     daftarRuangan.push(item);
     return item;
   },
+<<<<<<< HEAD
+=======
+  updateRuangan(id, { kode, nama, kapasitas, gedung, tipe }) {
+    const idx = daftarRuangan.findIndex(r => r.id === Number(id) || r.kode === String(id));
+    if (idx === -1) return null;
+    if (kode) daftarRuangan[idx].kode = kode;
+    if (nama) daftarRuangan[idx].nama = nama;
+    if (kapasitas) daftarRuangan[idx].kapasitas = Number(kapasitas);
+    if (gedung) daftarRuangan[idx].gedung = gedung;
+    if (tipe) daftarRuangan[idx].tipe = tipe;
+    return daftarRuangan[idx];
+  },
+  deleteRuangan(id) {
+    const idx = daftarRuangan.findIndex(r => r.id === Number(id) || r.kode === String(id));
+    if (idx === -1) return false;
+    daftarRuangan.splice(idx, 1);
+    return true;
+  },
+  updateMataKuliah(kode, { nama, sks, semester, kategori, jenis }) {
+    const targetKode = String(kode).toUpperCase();
+    const idx = kurikulumSemester.findIndex(k => k.kode.toUpperCase() === targetKode);
+    if (idx !== -1) {
+      if (nama) kurikulumSemester[idx].nama = nama;
+      if (sks) kurikulumSemester[idx].sks = Number(sks);
+      if (semester) kurikulumSemester[idx].semester = Number(semester);
+      if (kategori) kurikulumSemester[idx].kategori = kategori;
+      if (jenis) kurikulumSemester[idx].jenis = jenis;
+      return kurikulumSemester[idx];
+    }
+    const pemIdx = matkulPeminatan.findIndex(p => p.kode.toUpperCase() === targetKode);
+    if (pemIdx !== -1) {
+      if (nama) matkulPeminatan[pemIdx].nama = nama;
+      if (sks) matkulPeminatan[pemIdx].sks = Number(sks);
+      if (jenis) matkulPeminatan[pemIdx].jenis = jenis;
+      return matkulPeminatan[pemIdx];
+    }
+    return null;
+  },
+  deleteMataKuliah(kode) {
+    const targetKode = String(kode).toUpperCase();
+    const idx = kurikulumSemester.findIndex(k => k.kode.toUpperCase() === targetKode);
+    if (idx !== -1) {
+      kurikulumSemester.splice(idx, 1);
+      return true;
+    }
+    const pemIdx = matkulPeminatan.findIndex(p => p.kode.toUpperCase() === targetKode);
+    if (pemIdx !== -1) {
+      matkulPeminatan.splice(pemIdx, 1);
+      return true;
+    }
+    return false;
+  },
+  getMahasiswa() {
+    return daftarMahasiswa;
+  },
+  addMahasiswa({ nim, nama, angkatan, semesterAktif, kodePeminatan }) {
+    const item = {
+      id: daftarMahasiswa.length + 1,
+      nim: String(nim),
+      nama,
+      angkatan: Number(angkatan) || 2024,
+      semesterAktif: Number(semesterAktif) || 1,
+      kodePeminatan: kodePeminatan || null
+    };
+    daftarMahasiswa.push(item);
+    return item;
+  },
+  updateMahasiswa(id, { nim, nama, angkatan, semesterAktif, kodePeminatan }) {
+    const idx = daftarMahasiswa.findIndex(m => m.id === Number(id) || m.nim === String(id));
+    if (idx === -1) return null;
+    if (nim) daftarMahasiswa[idx].nim = String(nim);
+    if (nama) daftarMahasiswa[idx].nama = nama;
+    if (angkatan) daftarMahasiswa[idx].angkatan = Number(angkatan);
+    if (semesterAktif) daftarMahasiswa[idx].semesterAktif = Number(semesterAktif);
+    if (kodePeminatan !== undefined) daftarMahasiswa[idx].kodePeminatan = kodePeminatan;
+    return daftarMahasiswa[idx];
+  },
+  deleteMahasiswa(id) {
+    const idx = daftarMahasiswa.findIndex(m => m.id === Number(id) || m.nim === String(id));
+    if (idx === -1) return false;
+    daftarMahasiswa.splice(idx, 1);
+    return true;
+  },
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
   getSummary() {
     return {
       totalDosen: daftarDosen.length,
       totalMatkul: kurikulumSemester.length,
       totalPeminatan: matkulPeminatan.length,
       totalRuangan: daftarRuangan.length,
+<<<<<<< HEAD
+=======
+      totalMahasiswa: daftarMahasiswa.length,
+>>>>>>> 89dc37429631f3a9cf1fed3d7212f4032226f7b8
       ruangF6: daftarRuangan.filter(r => r.gedung === 'F6').length,
       ruangF4: daftarRuangan.filter(r => r.gedung === 'F4').length
     };
