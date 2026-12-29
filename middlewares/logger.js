@@ -20,6 +20,13 @@ try {
   console.error('Gagal inisialisasi file log:', err.message);
 }
 
+/**
+ * Mengukur durasi permintaan dan mencatatnya ke berkas Markdown saat respons selesai.
+ * @param {import('express').Request} req Permintaan HTTP beserta URL dan alamat klien.
+ * @param {import('express').Response} res Respons yang memancarkan peristiwa finish.
+ * @param {import('express').NextFunction} next Penerus ke middleware berikutnya.
+ * @returns {void} Meneruskan permintaan tanpa menunggu penulisan log.
+ */
 module.exports = (req, res, next) => {
   const mulai = process.hrtime.bigint();
 

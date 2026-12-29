@@ -1,175 +1,225 @@
-# Laporan Code Review & Rencana Refactoring — Week 15
+# Jadwalin — Laporan praktikum PAW Week 15
 
-## Identitas
+**Resya — Dokumentasi dan Integrasi**
 
-- **Nama:** Haidar Yahya Mudhofar
-- **NIM:** 20240140093
-- **Peran:** Koordinator / Code Reviewer
-- **Repository:** https://github.com/nurrizqifp/PAW-Project-Jadwalin
-- **Tanggal Review:** 29 Desember 2026
-- **Commit Baseline:** `a7081fa` (`Week14(telegram): merge telegram bot integration from origin/fadil into main`)
-- **Issue Pelacakan:** [#1 — [Week 15] Code Review & Rencana Refactoring (Sesi 1 & Sesi 2)](https://github.com/nurrizqifp/PAW-Project-Jadwalin/issues/1)
-- **Status Kode:** Belum diubah (*Read-Only Audit* pra-refactoring)
+29 Desember 2026 · Branch `week15-dokumentasi` · Commit dasar `7b0300e`
 
----
+## 1. Identitas Project dan Deskripsi Aplikasi
 
-## 1. Struktur Folder & Alur Kerja Aplikasi
+**Jadwalin — AI Powered Smart Course Scheduling** membantu program studi TI UMY menyusun jadwal, memeriksa konflik, mengelola preferensi dosen dan merencanakan Pra-KRS. Express.js melayani halaman EJS serta API. Sequelize mengakses PostgreSQL, Zod memvalidasi input dan Vitest bersama Supertest menguji aplikasi. Lihat [panduan instalasi](../README.md), [tampilan masuk](../docs/images/login%20page.jpeg) dan [daftar jadwal](../docs/images/list%20schedule.jpeg).
 
-Aplikasi **Jadwalin** menggunakan arsitektur **MVC + Service Layer** berbasis **Express.js 5**, **EJS**, **Sequelize (PostgreSQL)**, **JWT + RBAC**, **Zod**, **Google Gemini API**, dan **Telegram Bot** (`node-telegram-bot-api`).
+![Formulir penambahan dosen](../docs/images/create%20dosen.png)
 
-> **Catatan:** Struktur di `README.md` sudah tertinggal (masih mencerminkan kondisi Week 7–8). Berikut adalah pemetaan struktur folder aktual pada commit baseline `a7081fa`:
+## 2. Kondisi Awal Aplikasi
 
-| Folder / File | Peran & Tanggung Jawab |
-|---|---|
-| `app.js` | *Entry point* server Express: konfigurasi view engine EJS, security headers (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), body/cookie parser, logger HTTP, routing utama, handler 404/500, koneksi DB, serta lifecycle start/stop Telegram Bot. |
-| `config/` | Pengaturan environment (`index.js`), kredensial DB per env (`config.js`), inisialisasi Sequelize (`database.js`), dan instance singleton bot (`telegram.js`). |
-| `middlewares/` | Verifikasi JWT (`auth.js`), pembatasan peran/RBAC (`rbac.js`), dan pencatatan request ke `logs/logger.md` (`logger.js`). |
-| `routes/` | Agregator (`index.js`), halaman web EJS (`web.js`), dan REST API (`api.js` + sub-router `routes/api/*`). |
-| `controllers/` | Logika halaman web (`publicController.js`, `mahasiswaController.js`, `dosenController.js`, `adminController.js`), agregator data tampilan (`baseDataHelper.js`), autentikasi (`authController.js`), serta handler REST API (`apiController.js`, `jadwalController.js`, `constraintController.js`, `notifikasiController.js`). |
-| `services/` | Logika bisnis inti: AI Solver & fallback deterministik lokal (`aiSolverService.js`), notifikasi per pengguna (`notifikasiService.js`), ringkasan status bersama (`jadwalSummaryService.js`), dan pengirim pesan Telegram fail-safe (`telegramService.js`). |
-| `models/`, `migrations/`, `seeders/` | 13 model Sequelize PostgreSQL (`models/index.js`) ditambah 3 model memori statis *fallback* (`masterModel.js`, `jadwalModel.js`, `constraintModel.js`). |
-| `bot/` | Telegram Bot berbasis Long Polling (`bot.js`) dengan 4 perintah khusus admin (`/start`, `/status`, `/preferensi`, `/konflik`). |
-| `views/` & `public/` | Template EJS (publik, auth, mahasiswa, dosen, admin, error, partials) serta aset frontend (`public/js/app.js`, `table-pagination.js`, `main.css`). |
-| `utils/` | Fungsi bantu format/response (`helpers.js`) dan sanitasi/HTML escaping (`sanitize.js`). |
-| `tests/` | Unit & integration test berbasis Vitest + Supertest (mencakup auth, RBAC, jadwal, AI solver, security, dan Telegram bot). |
+Peninjauan kode mengacu pada commit `a7081fa`. Perubahan sampai `7b0300e` hanya mencakup README. [Express](../app.js) memasang middleware sebelum [router](../routes/index.js) meneruskan permintaan ke halaman atau API. Pengendali menggunakan model dan layanan penjadwalan. Sebagian pembacaan masih memakai data statis. Rute ganda menyulitkan penentuan fungsi yang menangani permintaan dan logger awal belum mengaitkan permintaan melalui ID.
 
-### Alur Kerja Aplikasi
+### Identifikasi branch dan lokasi bukti
 
-1. **Alur Halaman Web (SSR EJS)**:
-   `Browser` → `app.js` (security headers, parser, logger) → `routes/web.js` → `optionalAuth` atau `verifyToken` + `authorizeRole` → Controller peran → `baseDataHelper.js` (mengambil data PostgreSQL atau fallback memori + validasi konflik) → `res.render('views/...')`.
-2. **Alur REST API (`/api/*`)**:
-   `Client JS` (`JadwalinUI.apiFetch`) → `routes/api.js` → `verifyToken` + `authorizeRole` → Controller (validasi input via **Zod**) → Operasi database Sequelize / Service (`aiSolverService`, `notifikasiService`, `telegramService`) → JSON Response.
-3. **Alur Telegram Bot**:
-   Saat server dijalankan langsung di `app.js:85`, `startBot()` mengaktifkan *long polling*. Perintah masuk diverifikasi lewat `telegramService.isAdminChat(chatId)` lalu memanggil `jadwalSummaryService.js`. Sebaliknya, aksi bisnis web (simpan preferensi, simpan Pra-KRS, revisi slot, publikasi) memicu notifikasi keluar secara *fail-safe* sehingga gangguan Telegram tidak menggagalkan transaksi web.
+Setelah `git fetch origin`, audit mencatat commit terakhir setiap branch remote. Baris terakhir menunjukkan branch lokal aktif. Penilaian kontribusi pada bagian 10 juga mencakup branch khusus Week 15, berkas lokal dan bukti Google Drive. Ketiadaan laporan di branch pribadi tidak menentukan status pekerjaan anggota.
 
----
+| Branch | Jenis dan anggota | Commit terakhir | Hasil pemeriksaan dan lokasi bukti |
+|---|---|---|---|
+| `origin/main` | Utama tim | `7b0300e` | Tangkapan layar monitoring di README |
+| `origin/yuum` | Pribadi Haidar | `ab5d263` | Laporan Week 15 tidak ditemukan di sini. Lihat branch khusus review |
+| `origin/week15-code-review` | Khusus Week 15 · Haidar | `6c047e1` | `tugas/week15-tugas.md` berisi review dan rencana dua sesi |
+| `origin/iqi` | Pribadi Iqi | `6779613` | Commit terakhir mendokumentasikan pengujian keamanan Week 12. Lihat branch khusus refactoring |
+| `origin/week15-refactoring` | Khusus Week 15 · Iqi | `360e492` | Review, kode sesi 1, pengujian dan `tugas/week15-refactoring-1.md` |
+| `origin/bims` | Pribadi Bims | `aa80d17` | Laporan E2E tidak ditemukan di sini. Video diserahkan melalui Google Drive |
+| `origin/nanaa` | Pribadi Nana | `cc22b44` | Implementasi monitoring, pengujian, `hasil.md` dan `APIDocumentation.md` |
+| `origin/fadil` | Pribadi Fadil | `6671aef` | Skrip uji beban, analisis log, uji unit dan `docs/week15-load-testing.md` |
+| `origin/resya` | Pribadi Resya | `bd408fc` | Laporan Week 15 tidak ditemukan di sini. Lihat branch lokal dokumentasi |
+| `week15-dokumentasi` | Khusus Week 15 · Resya (lokal aktif) | `7b0300e` | HEAD sama dengan `origin/main`. Perubahan README, JSDoc dan laporan masih lokal |
 
-## 2. Hasil Pemeriksaan (Kualitas Kode, Keamanan, Efisiensi, & Error Handling)
+## 3. Hasil Code Review Bersama Asisten
 
-### Hal yang Sudah Baik
-- Hashing password sudah menggunakan `bcryptjs` dengan hook otomatis pada `models/User.js:49-63`.
-- Cookie JWT sudah menyertakan `httpOnly: true` dan `sameSite: 'lax'`.
-- Sebagian besar endpoint sudah memvalidasi input menggunakan skema **Zod**, dan query Sequelize memakai parameter binding sehingga aman dari SQL Injection klasik.
-- Security HTTP headers (`X-Content-Type-Options`, `X-Frame-Options`, `CSP`, `Referrer-Policy`) sudah terpasang di `app.js:18-28`.
-- Modul `notifikasiService.js`, `telegramService.js`, `jadwalController.js`, dan `constraintController.js` terstruktur cukup modular dan rapi.
+Haidar Yahya Mudhofar (20240140093) menyusun [review asli](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6c047e185923148b28beeabf5dc4418c19fd0be8/tugas/week15-tugas.md). [Issue #1](https://github.com/nurrizqifp/PAW-Project-Jadwalin/issues/1) dan [PR #2](https://github.com/nurrizqifp/PAW-Project-Jadwalin/pull/2) merupakan referensi kelompok. Persetujuan asisten dan status PR **BELUM TERVERIFIKASI**. Dokumen asli tetap berada pada commit tersebut.
 
-### Evaluasi 4 Aspek Utama
-1. **Keamanan (*Security*)**: Ditemukan celah kritis berupa fallback `JWT_SECRET` hardcoded, *auth bypass* lewat query URL pada mode non-produksi, **IDOR** pada preferensi dosen, serta **Reflected DOM-Based XSS** pada komponen toast frontend.
-2. **Kualitas Kode (*Code Quality*)**: Terdapat **God Controller** pada `controllers/apiController.js` (1.459 baris), fungsi `backupPostgres` terdefinisi ganda dalam file yang sama, **shadowed/dead routes** di `routes/api.js` yang menutupi `jadwalController.js` dan `constraintController.js`, serta dead file `homeController.js`.
-3. **Efisiensi (*Performance*)**: Setiap render halaman web memicu *over-fetching* 9 query `findAll()` penuh + validasi konflik O(N^2) di `baseDataHelper.js`, terdapat pola **N+1 Query** pada `updatePeriode`, serta pembacaan ulang `.env` secara sinkron di setiap akses getter di `config/index.js`.
-4. **Error Handling**: Sejumlah endpoint `DELETE` tidak memiliki `try/catch` maupun validasi parameter `:id`, berpotensi memicu error `NaN`/HTTP 500, potensi *null dereference* pada `targetDosen`, kebocoran pesan internal DB (`err.message`) ke client, dan blok `catch` kosong tanpa logging.
+| Temuan dan prioritas | Lokasi awal | Dampak | Rekomendasi dan status |
+|---|---|---|---|
+| CR-01 · Kritis | [auth.js](../middlewares/auth.js), [apiController.js](../controllers/apiController.js) | Rahasia cadangan, pergantian peran dan akses preferensi lintas dosen berisiko membuka akses tanpa izin | Wajibkan rahasia produksi, batasi pergantian peran dan periksa pemilik. Ada di sesi 1 |
+| CR-02 · Tinggi | [app.js klien](../public/js/app.js), toast | Pesan URL yang dirender sebagai HTML berisiko XSS | Gunakan `textContent` dan daftar tipe yang diizinkan. Ada di sesi 1 |
+| CR-03 · Tinggi | [routes/api.js](../routes/api.js), apiController dan [homeController](../controllers/homeController.js) | Definisi `backupPostgres` ganda dan rute tertutup dapat membuat perubahan tidak berlaku | Pertahankan satu handler, lepaskan pemasangan rute ganda dan hapus controller mati. Ada di sesi 1 |
+| CR-04 · Tinggi | apiController, operasi hapus dan preferensi | ID tidak valid, referensi kosong dan galat DB dapat memicu 500 atau membocorkan detail | Validasi ID positif, tangani nilai kosong, petakan galat dan catat kegagalan. Perbaikan terarah di sesi 1 |
+| CR-05 · Sedang–tinggi | [baseDataHelper](../controllers/baseDataHelper.js), `updatePeriode`, [config](../config/index.js) | Pemuatan seluruh tabel, pembaruan N+1 dan pembacaan dotenv berulang menambah pekerjaan | Muat data sesuai halaman, perbarui massal dalam transaksi dan baca konfigurasi sekali. Masih terbuka |
+| CR-06 · Sedang | apiController, pembacaan jadwal, master dan aturan | Data memori dapat tertinggal dari perubahan PostgreSQL | Satukan sumber baca melalui PostgreSQL dengan mekanisme cadangan terkendali. Masih terbuka |
 
-### Ringkasan Metrik Baseline
-- Ukuran `controllers/apiController.js`: **1.459 baris** (God Controller, 2 definisi `backupPostgres`)
-- Dead/Shadowed Controller: `jadwalController.js` (599 baris), `constraintController.js` (189 baris), `homeController.js` (43 baris)
-- Query per page-render (`baseDataHelper.js`): **>= 9 query `findAll()`** + validasi konflik O(N^2)
-- Status test environment lokal saat audit: `npm test` belum dapat dijalankan (`vitest` belum tersedia di `node_modules` lokal — perlu menjalankan `npm install` sebelum validasi pasca-refactoring).
+## 4. Refactoring Sesi 1 dan Sesi 2
 
----
+### Sesi 1 — Iqi — Nur Rizqi Febriansyah Putra (20240140056)
 
-## 3. Daftar Temuan Konkret Pra-Refactoring
+Perbandingan dengan [laporan sesi 1](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/360e492790cdceb22d5769add425bfe45831afe5/tugas/week15-refactoring-1.md) dan kode `360e492` mengonfirmasi perubahan berikut. Branch aktif belum memuat perbaikan CR-01 hingga CR-04.
 
-### Tabel Ringkasan Temuan
-
-| ID | Kategori | Tingkat | Lokasi File & Baris | Deskripsi Masalah | Rencana Perbaikan |
-|---|---|---|---|---|---|
-| **CR-01** | Keamanan (Auth & IDOR) | Kritis | `middlewares/auth.js:4, 22-58, 93-101`; `controllers/apiController.js:726-793` | Hardcoded fallback `JWT_SECRET`, bypass login via `?asRole`/`?role` di mode non-produksi, serta dosen dapat mengubah/menghapus preferensi dosen lain (IDOR). | Wajibkan `JWT_SECRET` di prod, kunci dev-switch via flag env eksplisit, tambahkan ownership check `refId` pada preferensi dosen. |
-| **CR-02** | Keamanan (XSS) | Tinggi | `public/js/app.js:97-103, 243-250` | Parameter URL `?msg`/`?pesan` dirender langsung ke `toast.innerHTML` tanpa escaping (Reflected DOM-Based XSS). | Ubah rendering pesan toast menggunakan `textContent` dan whitelist tipe toast. |
-| **CR-03** | Kualitas Kode / Arsitektur | Tinggi | `routes/api.js:18-52`; `controllers/apiController.js:971-1047, 1384-1459`; `controllers/homeController.js` | Rute modular `routes/api/jadwal.js` dan `routes/api/constraints.js` tertutup rute di `routes/api.js`; fungsi `backupPostgres` terdefinisi ganda; `homeController.js` tidak terpakai. | Hapus duplikasi `backupPostgres`, konsolidasikan routing ke satu controller aktif, hapus dead code. |
-| **CR-04** | Error Handling | Tinggi | `controllers/apiController.js:628-721, 698, 740-746, 788-793, 1354` | Handler `DELETE` tanpa `try/catch` dan tanpa validasi `:id` (`NaN`), potensi null dereference `targetDosen`, kebocoran `err.message` DB, dan `catch` kosong. | Tambah helper validasi ID positif, bungkus `try/catch` terstandar, tangani error FK dengan 409, catat log pada catch. |
-| **CR-05** | Efisiensi / Performa | Sedang-Tinggi | `controllers/baseDataHelper.js:49-77, 251`; `controllers/apiController.js:702-709`; `config/index.js:13-23` | Over-fetching 9 tabel penuh + validasi O(N^2) di setiap halaman, N+1 query di `updatePeriode`, serta `dotenv.config()` sinkron di setiap akses getter config. | Lazy/selective data loading per halaman, ubah update mahasiswa ke bulk/transaksi, hapus reload `.env` di getter. |
-| **CR-06** | Konsistensi Data | Sedang | `controllers/apiController.js:166-179, 475-486, 720-724` | Endpoint GET API membaca memori statis, sementara mutasi & web SSR memakai PostgreSQL. | Satukan sumber baca API agar konsisten mengambil dari PostgreSQL (dengan fallback memori terkontrol). |
-
-### Rincian Bukti Per Temuan
-
-#### CR-01 — [Kritis · Keamanan] Hardcoded `JWT_SECRET`, Auth Bypass, & IDOR Preferensi Dosen
-- **Hardcoded Fallback Secret** (`middlewares/auth.js:4`):
-  `const JWT_SECRET = config.jwtSecret || process.env.JWT_SECRET || 'jadwalin_default_secret_key_ti_umy_2026';`
-  Jika `JWT_SECRET` tidak terisi pada `.env` (termasuk saat deployment), siapa pun dapat memalsukan token JWT dengan role `admin`.
-- **Auth Bypass / Role Impersonation** (`middlewares/auth.js:22-58, 93-101`):
-  Selama `NODE_ENV !== 'production'` (default `'development'`), akses ke URL web maupun `/api/*` dengan `?asRole=admin` atau `?role=admin` langsung menerbitkan cookie JWT admin berlaku 7 hari tanpa login.
-- **IDOR pada Preferensi Dosen** (`controllers/apiController.js:726-793`):
-  `POST /api/constraints/preferensi` dan `DELETE /api/constraints/preferensi/:id` mengizinkan role `dosen`, tetapi `simpanPreferensiDosen` tidak memverifikasi apakah `dosenId`/`dosenNama`/`id` milik `req.user.refId`. Pada `deletePreferensiDosen` (baris 788–793), `db.ConstraintSoft.destroy({ where: { id } })` dijalankan langsung tanpa pengecekan kepemilikan sehingga satu dosen dapat menimpa atau menghapus preferensi dosen lain.
-
-#### CR-02 — [Tinggi · Keamanan] Reflected DOM-Based XSS pada Toast Notification
-- Pada `public/js/app.js:243-250`, `checkUrlFlashMessage()` membaca query URL `?msg=` atau `?pesan=` lalu meneruskannya ke `JadwalinUI.toast.show(decodeURIComponent(msg), type)`.
-- Pada `public/js/app.js:97-103`, `toast.show()` menyisipkan `${message}` langsung ke `toast.innerHTML` tanpa escaping HTML.
-- Karena header CSP di `app.js:24` masih mengandung `script-src ... 'unsafe-inline'`, tautan berbahaya seperti `/?msg=<img src=x onerror=alert(document.domain)>` akan mengeksekusi JavaScript di browser korban.
-
-#### CR-03 — [Tinggi · Kualitas Kode & Arsitektur] Shadowed Routes, Duplikasi Fungsi, & Dead File
-- **Shadowed Routes** (`routes/api.js:18-52`):
-  Sub-router `routes/api/jadwal.js` dan `routes/api/constraints.js` di-mount pada baris 50–51, namun endpoint yang sama (`GET /jadwal`, `POST /jadwal/revisi`, `POST /jadwal/publish`, `GET /constraints`, `POST /constraints/hard`, `POST /constraints/preferensi`) sudah didefinisikan lebih dulu di baris 18, 26, 30–31, dan 43–44 ke `apiController.js`. Akibatnya, `jadwalController.js` (599 baris) dan `constraintController.js` (189 baris) tidak pernah terpanggil — padahal keduanya sudah memiliki IDOR guard, transaksi DB, dan deteksi konflik berbasis DB.
-- **Duplikasi `exports.backupPostgres`** (`controllers/apiController.js:971-1047` dan `1384-1459`):
-  Definisi pertama otomatis tertimpa definisi kedua. Selain itu, dump membaca dari in-memory model dan menginterpolasi string SQL tanpa escaping penuh pada semua kolom string.
-- **God Controller & Dead File**:
-  `controllers/apiController.js` menampung 1.459 baris lintas domain, sementara `controllers/homeController.js` (43 baris) sudah tidak di-import di mana pun.
-
-#### CR-04 — [Tinggi · Error Handling] Endpoint Tanpa `try/catch`, Validasi `:id`, Null Dereference, & Empty Catch
-- Handler `deleteMatkul` (`apiController.js:628-633`), `deleteRuangan` (`656-661`), `deleteMahasiswa` (`693-698`), `deletePeriode` (`716-721`), dan `deletePreferensiDosen` (`788-793`) langsung menjalankan `Number(req.params.id)` dan `destroy()` tanpa validasi integer positif maupun `try/catch`. Input non-numerik atau pelanggaran *foreign key* dapat memicu HTTP 500.
-- Pada `simpanPreferensiDosen` (`apiController.js:740-746`), jika tabel `dosens` kosong, `targetDosen` bernilai `null` dan akses `targetDosen.id` memicu `TypeError`.
-- Sejumlah blok `catch` mengembalikan `err.message` mentah dari database ke client, sementara baris `698` (`updatePeriode`) dan `1354` (`chatAssistant`) menggunakan `catch (_) {}` kosong tanpa logging.
-
-#### CR-05 — [Sedang-Tinggi · Efisiensi] Over-Fetching, N+1 Query, & Sync Disk I/O
-- `getBaseData()` (`controllers/baseDataHelper.js:49-77, 251`) selalu menarik 9 tabel penuh (`Dosen`, `Ruangan`, `MataKuliah`, `Mahasiswa`, `PeriodeJadwal`, `JadwalSesi` + 3 JOIN, `Notifikasi`, `ConstraintHard`, `ConstraintSoft`) dan menjalankan validasi konflik O(N^2) di setiap render halaman. Pada `publicController.js:9-13`, data seluruh `Mahasiswa` tetap di-query lalu dibuang (`mahasiswaList: []`) untuk pengunjung tamu.
-- `updatePeriode` (`controllers/apiController.js:702-709`) melakukan `await m.update(...)` satu per satu di dalam loop `for` (pola **N+1 Query**) tanpa transaksi.
-- Getter `geminiApiKey` dan `geminiModel` (`config/index.js:13-23`) memanggil `dotenv.config({ override: true })` secara sinkron setiap kali properti diakses.
-
-#### CR-06 — [Sedang · Konsistensi Data] Ketidaksinkronan Dual-Source (PostgreSQL vs Memori)
-- Endpoint `GET /api/jadwal` (`apiController.js:166-179`), `GET /api/master` (`475-486`), dan `GET /api/constraints` (`720-724`) masih membaca dari in-memory model, sementara mutasi `PUT`/`DELETE` untuk matkul, ruangan, mahasiswa, dan periode hanya memperbarui PostgreSQL.
-
----
-
-## 4. Rekomendasi Refactoring Sesi 1 & Alasannya
-
-Fokus **Sesi 1** adalah *correctness & security* — menambal celah keamanan kritikal, mencegah crash error handling, dan menghapus duplikasi kode dengan risiko regresi rendah:
-
-1. **Perketat Keamanan Autentikasi & Otorisasi (CR-01)**:
-   - Hapus fallback `JWT_SECRET` hardcoded pada production (*fail-fast* saat startup bila kosong) dan batasi dev role mock hanya saat flag eksplisit `ALLOW_DEV_ROLE_SWITCH=true`.
-   - Tambahkan ownership check `req.user.refId` pada `simpanPreferensiDosen` dan `deletePreferensiDosen` (kembalikan `403 Forbidden` bila tidak sesuai).
-   - **Alasan**: Menutup celah eskalasi hak akses ke `admin` dan IDOR antar dosen.
-2. **Tutup Celah Reflected DOM-Based XSS di Toast (CR-02)**:
-   - Ganti penyisipan `${message}` ke `toast.innerHTML` menjadi elemen dengan `textContent` serta whitelist tipe toast (`success`, `error`, `warning`, `info`).
-   - **Alasan**: Mencegah eksekusi JavaScript berbahaya dari parameter URL `?msg=`/`?pesan=`.
-3. **Standarisasi Error Handling & Validasi Parameter `:id` (CR-04)**:
-   - Buat helper `parsePositiveIntId(raw)` yang mengembalikan `400 Bad Request` bila tidak valid.
-   - Bungkus seluruh handler `DELETE` dengan `try/catch` yang memetakan error *foreign key* Sequelize ke `409 Conflict` tanpa membocorkan `err.message` mentah dari PostgreSQL.
-   - Tambahkan guard `if (!targetDosen)` sebelum membaca `targetDosen.id` dan tambahkan `console.warn` pada blok `catch` kosong.
-   - **Alasan**: Mencegah HTTP 500 tak terduga dan kebocoran detail skema database.
-4. **Hapus Duplikasi `backupPostgres` & Konsolidasikan Route Modular (CR-03)**:
-   - Hapus definisi duplikat `exports.backupPostgres` di `apiController.js` dan perbaiki escaping SQL untuk semua kolom string.
-   - Hilangkan tumpang tindih route antara `routes/api.js` dengan `routes/api/jadwal.js` & `routes/api/constraints.js`, serta hapus `controllers/homeController.js`.
-   - **Alasan**: Menghilangkan *dead code* (~800 baris) dan mencegah developer mengubah controller yang tidak pernah dieksekusi.
-
----
-
-## 5. Rencana Refactoring Sesi 2 (Perbaikan Tambahan)
-
-Setelah Sesi 1 selesai, **target terbaik untuk Refactoring Sesi 2** adalah **Dekomposisi God Controller (`apiController.js`) + Optimasi Efisiensi Data (`baseDataHelper.js`, N+1 Query, & Konsistensi DB)**.
-
-### Alasan Pemilihan
-- **Terpisah jelas dari Sesi 1**: Sesi 1 fokus pada *security & correctness*, sedangkan Sesi 2 fokus pada *maintainability & performance*.
-- **Dampak terukur**: Mudah dibandingkan secara kuantitatif dalam laporan sebelum vs sesudah.
-
-### Ruang Lingkup Sesi 2
-1. **Dekomposisi `controllers/apiController.js` (1.459 baris)** menjadi controller modular berbasis domain: `masterDataController.js`, `prakrsController.js`, `aiChatController.js`, `backupController.js`, serta memanfaatkan penuh `jadwalController.js` dan `constraintController.js`.
-2. **Optimasi `controllers/baseDataHelper.js` (CR-05)**: Tambahkan opsi *selective loading* (misal `{ includeMahasiswa: false, includeJadwal: false }`) agar halaman ringan seperti `/info`, `/admin/profil`, dan `/admin/settings` tidak menjalankan 9 query penuh + validasi konflik O(N^2).
-3. **Hilangkan N+1 Query & Sync Disk I/O (CR-05)**: Ubah loop `await m.update(...)` pada `updatePeriode` menjadi pembaruan bulk dalam satu transaksi, dan hapus `dotenv.config({ override: true })` di getter `config/index.js`.
-4. **Satukan Sumber Data API (CR-06)**: Arahkan endpoint GET REST API ke PostgreSQL dengan fallback memori yang terkontrol agar selalu sinkron dengan halaman web SSR.
-
-### Target Metrik Sebelum vs Sesudah
-
-| Metrik | Baseline (`a7081fa`) | Target Setelah Sesi 2 |
+| Commit | Sebelum | Sesudah dan tujuan |
 |---|---|---|
-| Ukuran file controller terbesar (`apiController.js`) | 1.459 baris | < 300 baris per modul |
-| Duplikasi `backupPostgres` & dead/shadowed controllers | 2 definisi, 3 controller tak aktif | 0 duplikasi, seluruh route terhubung ke controller aktif |
-| Query DB per render halaman ringan (`/info`, `/admin/profil`, `/admin/settings`) | >= 9 query `findAll()` + validasi O(N^2) | 1–3 query selektif |
-| Query update mahasiswa pada `updatePeriode` | N query (loop `m.update`) | Bulk update dalam 1 transaksi |
-| Test suite (`npm test`) | Perlu `npm install` terlebih dahulu | Seluruh unit & integration test lulus (hijau) |
+| [6c000b9](https://github.com/nurrizqifp/PAW-Project-Jadwalin/commit/6c000b9) | `middlewares/auth.js` mengizinkan pergantian peran saat nonproduksi dan `public/js/app.js` menyisipkan HTML | Tolak rahasia kosong atau penanda bawaan di produksi, syaratkan `ALLOW_DEV_ROLE_SWITCH` di luar produksi dan render pesan sebagai teks untuk membatasi penyalahgunaan |
+| [030cff3](https://github.com/nurrizqifp/PAW-Project-Jadwalin/commit/030cff3) | CRUD berulang, kepemilikan tidak diperiksa, dua definisi pencadangan dan rute tumpang tindih | `controllers/apiController.js` memusatkan penghapusan, memvalidasi ID, memeriksa `refId`, menangani data kosong, mencatat galat dan memetakan konflik FK ke 409. `routes/api.js` melepas dua router ganda dan `controllers/homeController.js` dihapus di branch tersebut |
+| [ff62372](https://github.com/nurrizqifp/PAW-Project-Jadwalin/commit/ff62372) | 58 kasus awal | [Sembilan kasus integrasi tambahan](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/360e492790cdceb22d5769add425bfe45831afe5/tests/integration/refactoringSesi1.test.js) mencakup pergantian peran, kepemilikan, toast, ID, konflik FK, dosen tidak ditemukan dan cadangan SQL |
+| [360e492](https://github.com/nurrizqifp/PAW-Project-Jadwalin/commit/360e492) | Hasil tersebar di commit | Laporan menyatukan perbandingan dan hasil 67/67 |
 
----
+### Sesi 2 — Haidar
 
-## 6. Status Dokumentasi Pra-Perubahan
+**BELUM TERVERIFIKASI.** Haidar telah mendokumentasikan rencana penanganan CR-05 dan CR-06. Audit belum menemukan commit implementasi, perbandingan kode sebelum dan sesudah perubahan, atau hasil pengujian khusus sesi 2.
 
-- Dokumen ini dibuat **sebelum** perubahan kode refactoring apa pun dilakukan.
-- Tidak ada file kode sumber aplikasi yang dimodifikasi pada tahap Code Review ini.
-- Pelacakan eksekusi Sesi 1 dan Sesi 2 tercatat pada GitHub Issue [#1](https://github.com/nurrizqifp/PAW-Project-Jadwalin/issues/1).
+## 5. Pengujian Ulang Setelah Refactoring
+
+**PASS** berarti terverifikasi langsung sesuai lingkup pengujian. **DILAPORKAN PASS** berasal dari anggota. **BELUM TERVERIFIKASI** berarti bukti belum cukup. **FAIL** menunjukkan kondisi yang diuji tidak terpenuhi.
+
+Audit menjalankan `npm test` dengan Node.js 22.14.0 dan npm 11.13.0 setelah `npm ci --ignore-scripts`. Dua versi remote diuji melalui arsip Git terpisah dengan dependensi yang sama. Worker awal terhambat di sandbox. Eksekusi ulang di luar sandbox memakai konfigurasi asli.
+
+| Versi | Berkas lulus | Kasus lulus | Hasil |
+|---|---:|---:|---|
+| Branch aktif dengan JSDoc | 11/11 | 58/58 | PASS |
+| Sesi 1 · `360e492` | 12/12 | 67/67 | PASS, sesuai laporan anggota |
+| Monitoring · `cc22b44` | 12/12 | 62/62 | PASS, termasuk empat kasus monitoring |
+
+Seluruh kasus dalam rangkaian pengujian sesi 1 lulus. Jumlah kasus antarversi tidak dijumlahkan karena cakupannya bertumpang tindih. Pengujian manual menyeluruh setelah refactoring dan hasil pengujian versi gabungan **BELUM TERVERIFIKASI**.
+
+**Pra-KRS.** Pemanggilan langsung `simpanPrakrs` pada branch aktif dengan `{semester: 3, kodePeminatan: 'ALL'}` menghasilkan status 400. Validasi menolak nilai tersebut sesuai skema. [Controller](../controllers/apiController.js) menerima `SE` atau `NS` jika `kodePeminatan` disertakan. [Formulir](../views/mahasiswa/prakrs.ejs) menggunakan `ALL` untuk filter, sedangkan penyimpanan mengirim `INITIAL_PEMINATAN` dari profil. Skema pembatas masih ada di sesi 1. Penyebab kegagalan melalui antarmuka dan status perbaikannya **BELUM TERVERIFIKASI**. Saat menguji ulang, rekam data yang dikirim dan respons server untuk setiap pilihan filter dengan akun yang sama.
+
+## 6. E2E Testing dan Tautan Video
+
+### Pengujian awal oleh Bims
+
+Bims (Bima Eka Setiawan, 20240140089) menyerahkan [video pengujian awal](https://drive.google.com/file/d/1b0s4b1vV_3MCgMKsoGV5xPYPpgcI2VYs/view?usp=sharing) melalui Google Drive dan melaporkan durasi 15 menit 44 detik. Metadata mengonfirmasi keberadaan berkas `PAW_Vidio.mp4`. Isi video, durasi, versi aplikasi, dan data awal belum diverifikasi secara mandiri.
+
+Bims melaporkan kegagalan penyimpanan Pra-KRS pada skenario 16. Untuk 17 skenario lainnya, daftar yang diterima menjelaskan cakupan pengujian tanpa hasil per langkah.
+
+| No. | Skenario dan hasil yang diharapkan | Hasil awal menurut Bims |
+|---:|---|---|
+| 1 | Halaman publik terbuka | Hasil belum dirinci |
+| 2 | Login admin membuka sesi | Hasil belum dirinci |
+| 3 | Dasbor analitik tampil | Hasil belum dirinci |
+| 4 | CRUD dosen, mata kuliah, ruang, dan laboratorium tersimpan | Hasil belum dirinci |
+| 5 | Masukan tidak valid ditolak | Hasil belum dirinci |
+| 6 | Periode akademik bertambah | Hasil belum dirinci |
+| 7 | Aturan wajib dan preferensi dapat diatur | Hasil belum dirinci |
+| 8 | Solver menghasilkan jadwal | Hasil belum dirinci |
+| 9 | Konflik terdeteksi | Hasil belum dirinci |
+| 10 | Jadwal hasil revisi bebas konflik | Hasil belum dirinci |
+| 11 | Jadwal dipublikasikan | Hasil belum dirinci |
+| 12 | CSV dapat diunduh | Hasil belum dirinci |
+| 13 | Login dosen membuka sesi | Hasil belum dirinci |
+| 14 | Preferensi mengajar tersimpan | Hasil belum dirinci |
+| 15 | Login mahasiswa membuka sesi | Hasil belum dirinci |
+| 16 | Penyusunan dan penyimpanan Pra-KRS | **FAIL** — HTTP 400 saat memilih `Semua Peminatan` |
+| 17 | Bentrok Pra-KRS terdeteksi | Hasil belum dirinci |
+| 18 | Asisten AI Pra-KRS merespons | Hasil belum dirinci |
+
+### Pengujian ulang setelah refactoring
+
+**BELUM TERVERIFIKASI** untuk seluruh 18 skenario. Pemeriksaan langsung pada bagian 5 mengonfirmasi bahwa pengendali menolak `ALL` dengan HTTP 400. Pengujian ulang melalui antarmuka masih diperlukan untuk memastikan nilai yang dikirim saat pengguna memilih `Semua Peminatan`.
+
+## 7. Performance Monitoring dan Request Logging
+
+Pada branch aktif, [logger](../middlewares/logger.js) mengukur waktu dengan `process.hrtime.bigint()` dan menulis status, durasi, waktu WIB, metode, URL dan IP saat `finish`. [14 tangkapan layar untuk sembilan butir monitoring di README](../README.md#performance-monitoring--request-logging) berasal dari Nana. Keberadaan tautan diperiksa. Isi gambar eksternal belum divalidasi secara independen.
+
+Pada `cc22b44`, [requestId.js](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/cc22b447b0d6b98139a307b6e235e3156e58c2a0/middlewares/requestId.js) mempertahankan ID valid atau membuat UUID, lalu mengembalikan `X-Request-Id`. [Logger](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/cc22b447b0d6b98139a307b6e235e3156e58c2a0/middlewares/logger.js) menyertakan ID dalam tabel. [Router](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/cc22b447b0d6b98139a307b6e235e3156e58c2a0/routes/index.js) memeriksa proses melalui `/health` dan koneksi Sequelize melalui `/ready`. Ketiga tambahan ini belum tersedia di branch aktif.
+
+**Log aktual dari arsip monitoring** setelah empat permintaan GET melalui Supertest, diambil dari `logs/logger.md`. Angka ilustrasi di [hasil.md](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/cc22b447b0d6b98139a307b6e235e3156e58c2a0/hasil.md) tidak dipakai.
+
+| Waktu WIB | ID permintaan | Metode | URL | Status | Durasi | IP |
+|---|---|---|---|---:|---:|---|
+| 29/12/2026, 20.47.10 | d908520e-ed49-4cc9-8544-35b8911b27fd | GET | /health | 200 | 2.6 ms | 127.0.0.1 |
+| 29/12/2026, 20.47.11 | 02ee6a23-77e0-4333-8b6e-fa4181b4b2b8 | GET | /api/status | 200 | 10.2 ms | 127.0.0.1 |
+| 29/12/2026, 20.47.11 | 320462ff-ed0d-425a-9629-52332ad37f0b | GET | /api/not-found | 404 | 2.0 ms | 127.0.0.1 |
+| 29/12/2026, 20.47.11 | 03d7e00f-1887-4228-afb5-a4519d59da5a | GET | /ready | 503 | 1.7 ms | 127.0.0.1 |
+
+**PASS** untuk kesehatan proses, API normal, penanganan 404 dan kecocokan ID header dengan log. **FAIL** untuk kesiapan basis data lokal karena `ECONNREFUSED` pada `127.0.0.1:5432`. Respons 503 sesuai penanganan kegagalan. Kesiapan dengan basis data aktif **DILAPORKAN PASS** oleh Nana. [Tes monitoring](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/cc22b447b0d6b98139a307b6e235e3156e58c2a0/tests/integration/monitoring.test.js) tidak menguji koneksi basis data aktif.
+
+## 8. Load Testing serta Analisis Log dan Error
+
+Fadil menyerahkan [laporan asli](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6671aef48a1b5fefca018f2e8e152bb7f753d684/docs/week15-load-testing.md) dan kode pada `origin/fadil` di commit `6671aef`, turunan `cc22b44`. Commit tersebut belum masuk ke `origin/main` (`7b0300e`). Angka berikut berasal dari laporan Fadil tanggal 29 Desember 2026. Audit memeriksa kode dan uji unit tanpa mengulang uji beban. Log mentah `logs/logger.md` tidak disertakan dalam commit.
+
+### Konfigurasi dan cakupan
+
+Fadil menjalankan `node app.js` dengan Node.js 26.13.1 dan `NODE_ENV=development` di `http://localhost:3000`. Klien mengirim permintaan GET dengan HTTP Keep-Alive aktif, `maxSockets` sesuai konkurensi dan batas waktu 5.000 ms. Pemeriksaan awal menghasilkan 200 untuk `/health` dan 503 untuk `/ready` karena PostgreSQL tidak aktif. **Respons 503 tersebut berada di luar 1.800 permintaan uji beban.** Halaman `/` dan `/api/status` memakai `memory-fallback` sehingga hasil ini belum mengukur kinerja kueri atau kumpulan koneksi PostgreSQL.
+
+Pada branch Fadil, `npm run test:load` menjalankan [skrip beban](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6671aef48a1b5fefca018f2e8e152bb7f753d684/scripts/load-test.js) berbasis HTTP/HTTPS bawaan Node.js. Skrip mengukur latensi klien dengan `process.hrtime.bigint()` dan menghitung persentil dengan metode *nearest-rank*. Perintah `npm run analyze:logs` menjalankan [analisis log](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6671aef48a1b5fefca018f2e8e152bb7f753d684/scripts/analyze-logs.js) yang dapat menyaring awalan `X-Request-Id`.
+
+### Latensi klien dan permintaan per detik
+
+Setiap baris menunjukkan satu endpoint dalam satu skenario. Kolom HTTP 200 memuat jumlah respons sukses. RPS adalah jumlah permintaan per detik.
+
+| Skenario | Endpoint | Konkurensi | Permintaan | HTTP 200 | p50 (ms) | p95 (ms) | p99 (ms) | RPS |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `w15c10` | `/health` | 10 | 100 | 100 | 8,69 | 41,55 | 44,91 | 632,10 |
+| `w15main` | `/health` | 20 | 200 | 200 | 15,20 | 37,39 | 39,71 | 985,00 |
+| `w15c50` | `/health` | 50 | 500 | 500 | 26,36 | 67,77 | 73,73 | 1.435,65 |
+| `w15c10` | `/` | 10 | 100 | 100 | 175,46 | 205,62 | 222,59 | 55,96 |
+| `w15main` | `/` | 20 | 200 | 200 | 353,72 | 970,88 | 972,86 | 47,26 |
+| `w15c50` | `/` | 50 | 500 | 500 | 832,82 | 1.834,94 | 2.155,99 | 54,30 |
+| `w15main` | `/api/status` | 20 | 200 | 200 | 160,30 | 171,39 | 200,62 | 120,03 |
+
+### Status HTTP dan analisis galat
+
+| Skenario | HTTP 200 (2xx) | 4xx | 5xx | Timeout | Galat jaringan |
+|---|---:|---:|---:|---:|---:|
+| `w15c10` | 200 | 0 | 0 | 0 | 0 |
+| `w15main` | 600 | 0 | 0 | 0 | 0 |
+| `w15c50` | 1.000 | 0 | 0 | 0 | 0 |
+| **Total** | **1.800** | **0** | **0** | **0** | **0** |
+
+**DILAPORKAN PASS** — seluruh 1.800 permintaan berhasil tanpa galat. Fadil mencocokkan 600/600 baris log untuk `w15main` dan 1.800/1.800 untuk awalan `w15`. Tidak ada galat HTTP berulang dalam sampel tersebut.
+
+- **Halaman utama melambat.** Saat konkurensi naik dari 10 ke 50, p50 `/` meningkat dari 175,46 menjadi 832,82 ms, sementara kapasitas terukur tetap sekitar 47–56 RPS. Pada `/health`, laju naik dari 632,10 menjadi 1.435,65 RPS. Untuk `/` pada `w15main`, p50 dan p95 sisi server mencapai 17,20 dan 946,90 ms. Fadil menduga pemuatan data, validasi jadwal, render EJS dan pemeriksaan awal basis data berkontribusi terhadap antrean. Dampak masing-masing belum diukur terpisah.
+- **Pembacaan konfigurasi berulang.** Dari 2.005 baris `stderr`, Fadil mencatat 2.002 pesan pemuatan dotenv. Getter `geminiApiKey` dan `geminiModel` di [config/index.js](../config/index.js) memanggil `dotenv.config({ override: true })` berulang kali sehingga menambah pekerjaan I/O sinkron. Tiga pesan lain berkaitan dengan koneksi basis data saat startup, kegagalan Telegram dan pemeriksaan kesiapan.
+- **Format log bercampur.** Header lama memiliki enam kolom. Dari 3.981 baris log keseluruhan, 309 memakai enam kolom dan 3.672 memakai tujuh kolom setelah penambahan `Request ID`. Skrip membaca kedua format. Saat integrasi, pertahankan riwayat lama dan selaraskan header untuk data baru.
+
+### Verifikasi skrip
+
+[Uji unit beban](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6671aef48a1b5fefca018f2e8e152bb7f753d684/tests/unit/scripts/loadTest.test.js) mencakup persentil, argumen, ID permintaan, status HTTP dan timeout. [Unit test analisis](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6671aef48a1b5fefca018f2e8e152bb7f753d684/tests/unit/scripts/analyzeLogs.test.js) mencakup kedua format log, penyaringan ID dan pengelompokan galat. **DILAPORKAN PASS** — Fadil melaporkan `npm test` lulus 14/14 berkas dan 71/71 kasus dalam 5,04 detik pada branch `fadil`. Angka ini belum diuji ulang pada branch integrasi.
+
+## 9. Implementasi JSDoc
+
+Fungsi anonim yang diekspor oleh [middlewares/logger.js](../middlewares/logger.js) dipasang sebagai `app.use(logger)`. Middleware mendaftarkan fungsi untuk menangani peristiwa `finish`, lalu memanggil `next()`. Setelah respons selesai, fungsi tersebut menghitung durasi dan menulis log secara asinkron.
+
+Sebelum perubahan, deklarasi tidak memiliki JSDoc.
+
+```js
+module.exports = (req, res, next) => {
+```
+
+Sesudah perubahan, deklarasi dan isi fungsi tetap sama.
+
+```js
+/**
+ * Mengukur durasi permintaan dan mencatatnya ke berkas Markdown saat respons selesai.
+ * @param {import('express').Request} req Permintaan HTTP beserta URL dan alamat klien.
+ * @param {import('express').Response} res Respons yang memancarkan peristiwa finish.
+ * @param {import('express').NextFunction} next Penerus ke middleware berikutnya.
+ * @returns {void} Meneruskan permintaan tanpa menunggu penulisan log.
+ */
+module.exports = (req, res, next) => {
+```
+
+Galat penulisan ditangani melalui callback sehingga tidak dicantumkan sebagai `@throws` sinkron.
+
+## 10. Pembaruan README, Integrasi Hasil, dan Kesimpulan
+
+[README](../README.md) kini membedakan target PRD dan fitur aktual, menjelaskan konfigurasi, migrasi, peran serta Vitest dan mempertahankan bukti CRUD dan monitoring. Entri `/api/produk` dan `produkModel.js` tidak ditemukan pada versi aktif. Struktur baru menunjukkan halaman EJS per peran dan layanan terpisah.
+
+### Kontribusi anggota dan status integrasi
+
+Status integrasi mengacu pada riwayat `origin/main` di commit `7b0300e`. Kolom verifikasi membedakan pemeriksaan langsung dari hasil yang dilaporkan anggota.
+
+| Anggota | Tanggung jawab | Lokasi bukti | Hasil verifikasi | Integrasi ke `main` |
+|---|---|---|---|---|
+| Haidar (`yuum`) | Code Review dan Refactoring Sesi 2 | `week15-code-review` (bagian 3–4) | Review terverifikasi. Konfirmasi asisten dan pelaksanaan sesi 2 **BELUM TERVERIFIKASI** | Commit review `6c047e1` belum masuk. Status sesi 2 belum diketahui |
+| Iqi (`iqi`) | Refactoring Sesi 1 | `week15-refactoring` (bagian 4–5) | Kode diperiksa dan 67/67 kasus lulus pada arsip sesi 1 | `360e492` belum masuk |
+| Bims (`bims`) | E2E Testing | [Video Google Drive](https://drive.google.com/file/d/1b0s4b1vV_3MCgMKsoGV5xPYPpgcI2VYs/view?usp=sharing) (bagian 6) | Video sudah diserahkan dan metadata dikonfirmasi. Hasil per skenario serta uji ulang **BELUM TERVERIFIKASI** | Video disimpan di luar Git. Pencantuman di `main` belum terverifikasi |
+| Nana (`nanaa`) | Monitoring dan Logging | `nanaa` dan tangkapan layar README (bagian 7) | 62/62 kasus lulus pada arsip monitoring. Kesiapan PostgreSQL aktif masih **DILAPORKAN PASS** | Tangkapan layar sudah masuk melalui `7b0300e`. Implementasi `cc22b44` belum masuk |
+| Fadil (`fadil`) | Load Testing dan Analisis Error | `fadil` (bagian 8) | Kode, uji unit dan laporan sudah diserahkan serta diperiksa. Fadil melaporkan 1.800 permintaan sukses dan 71/71 kasus lulus | `6671aef` belum masuk |
+| Resya (`resya`) | Dokumentasi dan Integrasi | `week15-dokumentasi` lokal, [README](../README.md), [JSDoc](../middlewares/logger.js) dan laporan ini | Dokumentasi disusun dan 58/58 kasus lulus pada branch aktif | Perubahan lokal belum tercatat dalam commit dan belum masuk ke `main` |
+
+### Daftar periksa finalisasi
+
+- [x] Audit branch, pemetaan enam temuan dan verifikasi sesi 1.
+- [x] Pemeriksaan rute, dokumentasi logger dan pelestarian tautan gambar.
+- [x] Pengujian otomatis tiga versi dan pencatatan log monitoring.
+- [ ] Lampirkan hasil sesi 2, konfirmasi review asisten dan uji versi gabungan.
+- [ ] Konfirmasi hasil video, pengujian ulang Pra-KRS dan kesiapan PostgreSQL aktif.
+- [x] Laporan uji beban dan analisis galat Fadil telah dirangkum pada bagian 8.
+- [ ] Verifikasi hasil versi gabungan dengan PostgreSQL aktif dan periksa keselarasan kolom log.
+
+Resya telah merangkum bukti yang tersedia. Verifikasi akhir masih memerlukan bukti implementasi sesi 2, hasil pengujian ulang E2E, dan pengujian versi gabungan dengan PostgreSQL aktif.
