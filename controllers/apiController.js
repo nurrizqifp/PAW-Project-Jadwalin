@@ -426,6 +426,92 @@ async function syncTableSequence(tableName) {
   }
 }
 
+function parsePositiveIntId(raw) {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function handleDbError(res, err, fallbackMessage = 'Terjadi kesalahan saat memproses data.') {
+  console.warn('[apiController Error]:', err?.name || 'Error', err?.message || err);
+  if (err?.name === 'SequelizeForeignKeyConstraintError') {
+    return res.status(409).json({
+      sukses: false,
+      pesan: 'Data tidak dapat dihapus karena masih digunakan pada relasi jadwal/data lain.'
+    });
+  }
+  if (err?.name === 'SequelizeUniqueConstraintError') {
+    return res.status(409).json({
+      sukses: false,
+      pesan: err.errors?.[0]?.message || 'Data duplikat sudah terdaftar.'
+    });
+  }
+  if (err?.name === 'SequelizeValidationError') {
+    return res.status(400).json({
+      sukses: false,
+      pesan: err.errors?.[0]?.message || fallbackMessage
+    });
+  }
+  return res.status(400).json({ sukses: false, pesan: fallbackMessage });
+}
+
+function createDeleteHandler({ model, label, afterDelete }) {
+  return async (req, res) => {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ sukses: false, pesan: 'Parameter ID tidak valid.' });
+    }
+    try {
+      const deleted = await model.destroy({ where: { id } });
+      if (!deleted) {
+        return res.status(404).json({ sukses: false, pesan: `${label} ID ${id} tidak ditemukan.` });
+      }
+      if (typeof afterDelete === 'function') afterDelete(id);
+      return res.json({ sukses: true, pesan: `${label} ID ${id} berhasil dihapus.` });
+    } catch (err) {
+      return handleDbError(res, err, `Gagal menghapus ${label.toLowerCase()}.`);
+    }
+  };
+}
+
+function sqlStr(value) {
+  return `'${String(value ?? '').replace(/'/g, "''")}'`;
+}
+
+function sqlInt(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : fallback;
+}
+
+async function resolveTargetDosenForPreference(req, { dosenId, dosenNama }) {
+  if (req.user?.role === 'dosen') {
+    const ownerRefId = parsePositiveIntId(req.user.refId);
+    if (!ownerRefId) {
+      return { errorStatus: 403, errorMessage: 'Akun dosen tidak terhubung dengan data dosen.' };
+    }
+    if (dosenId !== undefined && Number(dosenId) !== ownerRefId) {
+      return { errorStatus: 403, errorMessage: 'Dosen hanya dapat mengubah preferensi miliknya sendiri.' };
+    }
+    const ownDosen = await db.Dosen.findByPk(ownerRefId);
+    if (!ownDosen) {
+      return { errorStatus: 404, errorMessage: 'Data dosen tidak ditemukan.' };
+    }
+    if (dosenNama && !String(ownDosen.nama || '').toLowerCase().includes(String(dosenNama).toLowerCase())) {
+      return { errorStatus: 403, errorMessage: 'Dosen hanya dapat mengubah preferensi miliknya sendiri.' };
+    }
+    return { targetDosen: ownDosen };
+  }
+
+  let targetDosen = null;
+  if (dosenId) targetDosen = await db.Dosen.findByPk(dosenId);
+  if (!targetDosen && dosenNama) targetDosen = await db.Dosen.findOne({ where: { nama: dosenNama } });
+  if (!targetDosen && req.user?.refId) targetDosen = await db.Dosen.findByPk(req.user.refId);
+  if (!targetDosen) targetDosen = await db.Dosen.findOne({ order: [['id', 'ASC']] });
+  if (!targetDosen) {
+    return { errorStatus: 404, errorMessage: 'Data dosen tidak ditemukan.' };
+  }
+  return { targetDosen };
+}
+
 exports.tambahMaster = async (req, res) => {
   const parsed = masterInputSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -514,7 +600,10 @@ exports.tambahMaster = async (req, res) => {
 };
 
 exports.updateDosen = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID dosen tidak valid.' });
+  }
   const parsed = masterDosenSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -538,26 +627,21 @@ exports.updateDosen = async (req, res) => {
     MasterModel.updateDosen(id, parsed.data);
     return res.json({ sukses: true, pesan: `Data dosen ${row.nama} berhasil diperbarui.`, item: row });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal memperbarui data dosen.');
   }
 };
 
-exports.deleteDosen = async (req, res) => {
-  const id = Number(req.params.id);
-  try {
-    const deleted = await db.Dosen.destroy({ where: { id } });
-    if (!deleted) {
-      return res.status(404).json({ sukses: false, pesan: `Dosen ID ${id} tidak ditemukan.` });
-    }
-    MasterModel.deleteDosen(id);
-    return res.json({ sukses: true, pesan: `Data dosen ID ${id} berhasil dihapus.` });
-  } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
-  }
-};
+exports.deleteDosen = createDeleteHandler({
+  model: db.Dosen,
+  label: 'Data dosen',
+  afterDelete: (id) => MasterModel.deleteDosen(id)
+});
 
 exports.updateMatkul = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID mata kuliah tidak valid.' });
+  }
   const parsed = masterMatkulSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ sukses: false, pesan: parsed.error.issues[0]?.message || 'Input mata kuliah tidak valid.' });
@@ -574,19 +658,20 @@ exports.updateMatkul = async (req, res) => {
     });
     return res.json({ sukses: true, pesan: `Mata kuliah ${row.nama} berhasil diperbarui.`, item: row });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal memperbarui mata kuliah.');
   }
 };
 
-exports.deleteMatkul = async (req, res) => {
-  const id = Number(req.params.id);
-  const deleted = await db.MataKuliah.destroy({ where: { id } });
-  if (!deleted) return res.status(404).json({ sukses: false, pesan: `Mata kuliah ID ${id} tidak ditemukan.` });
-  return res.json({ sukses: true, pesan: `Mata kuliah ID ${id} berhasil dihapus.` });
-};
+exports.deleteMatkul = createDeleteHandler({
+  model: db.MataKuliah,
+  label: 'Mata kuliah'
+});
 
 exports.updateRuangan = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID ruangan tidak valid.' });
+  }
   const parsed = masterRuanganSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ sukses: false, pesan: parsed.error.issues[0]?.message || 'Input ruangan tidak valid.' });
@@ -602,19 +687,20 @@ exports.updateRuangan = async (req, res) => {
     });
     return res.json({ sukses: true, pesan: `Ruangan ${row.kode} berhasil diperbarui.`, item: row });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal memperbarui ruangan.');
   }
 };
 
-exports.deleteRuangan = async (req, res) => {
-  const id = Number(req.params.id);
-  const deleted = await db.Ruangan.destroy({ where: { id } });
-  if (!deleted) return res.status(404).json({ sukses: false, pesan: `Ruangan ID ${id} tidak ditemukan.` });
-  return res.json({ sukses: true, pesan: `Ruangan ID ${id} berhasil dihapus.` });
-};
+exports.deleteRuangan = createDeleteHandler({
+  model: db.Ruangan,
+  label: 'Ruangan'
+});
 
 exports.updateMahasiswa = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID mahasiswa tidak valid.' });
+  }
   const parsed = masterMahasiswaSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ sukses: false, pesan: parsed.error.issues[0]?.message || 'Input mahasiswa tidak valid.' });
@@ -637,19 +723,20 @@ exports.updateMahasiswa = async (req, res) => {
     });
     return res.json({ sukses: true, pesan: `Data mahasiswa ${row.nama} berhasil diperbarui.`, item: row });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal memperbarui data mahasiswa.');
   }
 };
 
-exports.deleteMahasiswa = async (req, res) => {
-  const id = Number(req.params.id);
-  const deleted = await db.Mahasiswa.destroy({ where: { id } });
-  if (!deleted) return res.status(404).json({ sukses: false, pesan: `Mahasiswa ID ${id} tidak ditemukan.` });
-  return res.json({ sukses: true, pesan: `Data mahasiswa ID ${id} berhasil dihapus.` });
-};
+exports.deleteMahasiswa = createDeleteHandler({
+  model: db.Mahasiswa,
+  label: 'Data mahasiswa'
+});
 
 exports.updatePeriode = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID periode tidak valid.' });
+  }
   const parsed = masterPeriodeSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ sukses: false, pesan: parsed.error.issues[0]?.message || 'Input periode tidak valid.' });
@@ -682,7 +769,9 @@ exports.updatePeriode = async (req, res) => {
           : `${row.nama} — Pengisian Pra-KRS telah ditutup (${nextStatus !== 'Terpublikasi' ? 'Status: ' + nextStatus : 'Batas waktu ' + deadlineStr + ' berakhir'}).`,
         is_read: false
       });
-    } catch (_) {}
+    } catch (notifErr) {
+      console.warn('[updatePeriode] Gagal mencatat notifikasi:', notifErr.message);
+    }
 
     // Jika periode ini aktif, sinkronkan paritas semester mahasiswa terhadap tahun akademik & semester aktif
     if (nextStatus !== 'Arsip') {
@@ -697,16 +786,14 @@ exports.updatePeriode = async (req, res) => {
     }
     return res.json({ sukses: true, pesan: `Periode ${row.nama} berhasil diperbarui.`, item: row });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal memperbarui periode.');
   }
 };
 
-exports.deletePeriode = async (req, res) => {
-  const id = Number(req.params.id);
-  const deleted = await db.PeriodeJadwal.destroy({ where: { id } });
-  if (!deleted) return res.status(404).json({ sukses: false, pesan: `Periode ID ${id} tidak ditemukan.` });
-  return res.json({ sukses: true, pesan: `Periode ID ${id} berhasil dihapus.` });
-};
+exports.deletePeriode = createDeleteHandler({
+  model: db.PeriodeJadwal,
+  label: 'Periode'
+});
 
 exports.constraints = (req, res) => {
   res.json({
@@ -730,14 +817,18 @@ exports.simpanPreferensiDosen = async (req, res) => {
     if (alasan.length < 3) {
       return res.status(400).json({ sukses: false, pesan: 'Alasan minimal 3 karakter setelah sanitasi.' });
     }
-    let targetDosen = null;
-    if (dosenId) targetDosen = await db.Dosen.findByPk(dosenId);
-    if (!targetDosen && dosenNama) targetDosen = await db.Dosen.findOne({ where: { nama: dosenNama } });
-    if (!targetDosen && req.user?.refId) targetDosen = await db.Dosen.findByPk(req.user.refId);
-    if (!targetDosen) targetDosen = await db.Dosen.findOne({ order: [['id', 'ASC']] });
+
+    const resolved = await resolveTargetDosenForPreference(req, { dosenId, dosenNama });
+    if (resolved.errorStatus) {
+      return res.status(resolved.errorStatus).json({ sukses: false, pesan: resolved.errorMessage });
+    }
+    const { targetDosen } = resolved;
 
     await syncTableSequence('constraint_softs');
     let row = id ? await db.ConstraintSoft.findByPk(id) : await db.ConstraintSoft.findOne({ where: { dosen_id: targetDosen.id } });
+    if (id && row && req.user?.role === 'dosen' && Number(row.dosen_id) !== Number(targetDosen.id)) {
+      return res.status(403).json({ sukses: false, pesan: 'Dosen hanya dapat mengubah preferensi miliknya sendiri.' });
+    }
     if (row) {
       await row.update({
         dosen_id: targetDosen.id,
@@ -785,15 +876,28 @@ exports.simpanPreferensiDosen = async (req, res) => {
       softConstraints
     });
   } catch (err) {
-    return res.status(400).json({ sukses: false, pesan: err.message });
+    return handleDbError(res, err, 'Gagal menyimpan preferensi dosen.');
   }
 };
 
 exports.deletePreferensiDosen = async (req, res) => {
-  const id = Number(req.params.id);
-  const deleted = await db.ConstraintSoft.destroy({ where: { id } });
-  if (!deleted) return res.status(404).json({ sukses: false, pesan: `Preferensi ID ${id} tidak ditemukan.` });
-  return res.json({ sukses: true, pesan: `Preferensi ID ${id} berhasil dihapus.` });
+  const id = parsePositiveIntId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ sukses: false, pesan: 'Parameter ID preferensi tidak valid.' });
+  }
+  try {
+    const row = await db.ConstraintSoft.findByPk(id);
+    if (!row) {
+      return res.status(404).json({ sukses: false, pesan: `Preferensi ID ${id} tidak ditemukan.` });
+    }
+    if (req.user?.role === 'dosen' && Number(row.dosen_id) !== Number(req.user.refId)) {
+      return res.status(403).json({ sukses: false, pesan: 'Dosen hanya dapat menghapus preferensi miliknya sendiri.' });
+    }
+    await row.destroy();
+    return res.json({ sukses: true, pesan: `Preferensi ID ${id} berhasil dihapus.` });
+  } catch (err) {
+    return handleDbError(res, err, 'Gagal menghapus preferensi dosen.');
+  }
 };
 
 exports.toggleConstraint = async (req, res) => {
@@ -983,84 +1087,6 @@ exports.generate = async (req, res) => {
       pesan: 'Gagal menjalankan AI Solver: ' + err.message
     });
   }
-};
-
-exports.backupPostgres = (req, res) => {
-  const dosens = MasterModel.getDosen();
-  const matkuls = MasterModel.getMatkulForMahasiswa(5, 'ALL') || [];
-  const ruangans = MasterModel.getRuangan();
-  const jadwals = JadwalModel.getAll();
-  const constraints = ConstraintModel.getAll();
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-
-  let sqlDump = `-- ====================================================================\n`;
-  sqlDump += `-- Jadwalin PostgreSQL Database Backup Dump\n`;
-  sqlDump += `-- Database: jadwalin_db | Generated: ${new Date().toISOString()}\n`;
-  sqlDump += `-- Engine: PostgreSQL 16 Relational Schema\n`;
-  sqlDump += `-- ====================================================================\n\n`;
-  sqlDump += `BEGIN;\n\n`;
-
-  // 1. Dosen
-  sqlDump += `-- Table: dosens\n`;
-  sqlDump += `CREATE TABLE IF NOT EXISTS dosens (\n`;
-  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
-  sqlDump += `  nama VARCHAR(150) NOT NULL,\n`;
-  sqlDump += `  inisial VARCHAR(10),\n`;
-  sqlDump += `  nidn VARCHAR(30),\n`;
-  sqlDump += `  keahlian VARCHAR(150),\n`;
-  sqlDump += `  beban_sks INTEGER DEFAULT 12,\n`;
-  sqlDump += `  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP\n`;
-  sqlDump += `);\n\n`;
-
-  dosens.forEach(d => {
-    const namaSafe = (d.nama || '').replace(/'/g, "''");
-    const keahlianSafe = (d.keahlian || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO dosens (nama, inisial, nidn, keahlian, beban_sks) VALUES ('${namaSafe}', '${d.inisial || ''}', '${d.nidn || ''}', '${keahlianSafe}', ${d.bebanSks || 12});\n`;
-  });
-
-  // 2. Ruangan
-  sqlDump += `\n-- Table: ruangans\n`;
-  sqlDump += `CREATE TABLE IF NOT EXISTS ruangans (\n`;
-  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
-  sqlDump += `  kode VARCHAR(30) NOT NULL UNIQUE,\n`;
-  sqlDump += `  nama VARCHAR(150) NOT NULL,\n`;
-  sqlDump += `  gedung VARCHAR(10),\n`;
-  sqlDump += `  kapasitas INTEGER DEFAULT 40,\n`;
-  sqlDump += `  tipe VARCHAR(50)\n`;
-  sqlDump += `);\n\n`;
-
-  ruangans.forEach(r => {
-    const namaSafe = (r.nama || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO ruangans (kode, nama, gedung, kapasitas, tipe) VALUES ('${r.kode}', '${namaSafe}', '${r.gedung || 'F4'}', ${r.kapasitas || 40}, '${r.tipe || 'Reguler'}') ON CONFLICT (kode) DO NOTHING;\n`;
-  });
-
-  // 3. Jadwal Perkuliahan
-  sqlDump += `\n-- Table: jadwal_sesis\n`;
-  sqlDump += `CREATE TABLE IF NOT EXISTS jadwal_sesis (\n`;
-  sqlDump += `  id SERIAL PRIMARY KEY,\n`;
-  sqlDump += `  kode_matkul VARCHAR(20),\n`;
-  sqlDump += `  mata_kuliah VARCHAR(150) NOT NULL,\n`;
-  sqlDump += `  kelas VARCHAR(10),\n`;
-  sqlDump += `  sks INTEGER DEFAULT 3,\n`;
-  sqlDump += `  dosen VARCHAR(150),\n`;
-  sqlDump += `  ruang VARCHAR(50),\n`;
-  sqlDump += `  hari VARCHAR(20),\n`;
-  sqlDump += `  jam_mulai VARCHAR(10),\n`;
-  sqlDump += `  jam_selesai VARCHAR(10),\n`;
-  sqlDump += `  jenis VARCHAR(30)\n`;
-  sqlDump += `);\n\n`;
-
-  jadwals.forEach(j => {
-    const mkSafe = (j.mataKuliah || '').replace(/'/g, "''");
-    const dosenSafe = (j.dosen || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO jadwal_sesis (kode_matkul, mata_kuliah, kelas, sks, dosen, ruang, hari, jam_mulai, jam_selesai, jenis) VALUES ('${j.kodeMatkul || 'TI261'}', '${mkSafe}', '${j.kelas}', ${j.sks}, '${dosenSafe}', '${j.ruang}', '${j.hari}', '${j.jamMulai}', '${j.jamSelesai}', '${j.jenis}');\n`;
-  });
-
-  sqlDump += `\nCOMMIT;\n`;
-
-  res.setHeader('Content-Type', 'application/sql');
-  res.setHeader('Content-Disposition', `attachment; filename="jadwalin_postgres_backup_${timestamp}.sql"`);
-  return res.send(sqlDump);
 };
 
 const simpanPrakrsSchema = z.object({
@@ -1342,7 +1368,9 @@ exports.chatAssistant = async (req, res) => {
           body: JSON.stringify(reqBody)
         });
         if (response.ok) break;
-      } catch (_) {}
+      } catch (modelErr) {
+        console.warn(`[ChatAssistant] Model ${modelName} gagal:`, modelErr.message);
+      }
     }
 
     if (!response || !response.ok) {
@@ -1383,7 +1411,6 @@ exports.chatAssistant = async (req, res) => {
 
 exports.backupPostgres = (req, res) => {
   const dosens = MasterModel.getDosen();
-  const matkuls = MasterModel.getMatkulForMahasiswa(5, 'ALL') || [];
   const ruangans = MasterModel.getRuangan();
   const jadwals = JadwalModel.getAll();
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -1408,9 +1435,7 @@ exports.backupPostgres = (req, res) => {
   sqlDump += `);\n\n`;
 
   dosens.forEach(d => {
-    const namaSafe = (d.nama || '').replace(/'/g, "''");
-    const keahlianSafe = (d.keahlian || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO dosens (nama, inisial, nidn, keahlian, beban_sks) VALUES ('${namaSafe}', '${d.inisial || ''}', '${d.nidn || ''}', '${keahlianSafe}', ${d.bebanSks || 12});\n`;
+    sqlDump += `INSERT INTO dosens (nama, inisial, nidn, keahlian, beban_sks) VALUES (${sqlStr(d.nama)}, ${sqlStr(d.inisial)}, ${sqlStr(d.nidn)}, ${sqlStr(d.keahlian)}, ${sqlInt(d.bebanSks, 12)});\n`;
   });
 
   // 2. Ruangan
@@ -1425,8 +1450,7 @@ exports.backupPostgres = (req, res) => {
   sqlDump += `);\n\n`;
 
   ruangans.forEach(r => {
-    const namaSafe = (r.nama || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO ruangans (kode, nama, gedung, kapasitas, tipe) VALUES ('${r.kode}', '${namaSafe}', '${r.gedung || 'F4'}', ${r.kapasitas || 40}, '${r.tipe || 'Reguler'}') ON CONFLICT (kode) DO NOTHING;\n`;
+    sqlDump += `INSERT INTO ruangans (kode, nama, gedung, kapasitas, tipe) VALUES (${sqlStr(r.kode)}, ${sqlStr(r.nama)}, ${sqlStr(r.gedung || 'F4')}, ${sqlInt(r.kapasitas, 40)}, ${sqlStr(r.tipe || 'Reguler')}) ON CONFLICT (kode) DO NOTHING;\n`;
   });
 
   // 3. Jadwal Perkuliahan
@@ -1446,9 +1470,7 @@ exports.backupPostgres = (req, res) => {
   sqlDump += `);\n\n`;
 
   jadwals.forEach(j => {
-    const mkSafe = (j.mataKuliah || '').replace(/'/g, "''");
-    const dosenSafe = (j.dosen || '').replace(/'/g, "''");
-    sqlDump += `INSERT INTO jadwal_sesis (kode_matkul, mata_kuliah, kelas, sks, dosen, ruang, hari, jam_mulai, jam_selesai, jenis) VALUES ('${j.kodeMatkul || 'TI261'}', '${mkSafe}', '${j.kelas}', ${j.sks}, '${dosenSafe}', '${j.ruang}', '${j.hari}', '${j.jamMulai}', '${j.jamSelesai}', '${j.jenis}');\n`;
+    sqlDump += `INSERT INTO jadwal_sesis (kode_matkul, mata_kuliah, kelas, sks, dosen, ruang, hari, jam_mulai, jam_selesai, jenis) VALUES (${sqlStr(j.kodeMatkul || 'TI261')}, ${sqlStr(j.mataKuliah)}, ${sqlStr(j.kelas)}, ${sqlInt(j.sks, 3)}, ${sqlStr(j.dosen)}, ${sqlStr(j.ruang)}, ${sqlStr(j.hari)}, ${sqlStr(j.jamMulai)}, ${sqlStr(j.jamSelesai)}, ${sqlStr(j.jenis)});\n`;
   });
 
   sqlDump += `\nCOMMIT;\n`;

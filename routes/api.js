@@ -4,9 +4,7 @@ const authRoutes = require('./api/auth');
 const { verifyToken } = require('../middlewares/auth');
 const { authorizeRole } = require('../middlewares/rbac');
 
-// Sub-Routes Modular
-const jadwalRoutes = require('./api/jadwal');
-const constraintRoutes = require('./api/constraints');
+// Sub-Routes Modular (jadwal & constraints dikonsolidasikan penuh pada Sesi 2)
 const notifikasiRoutes = require('./api/notifikasi');
 
 const router = express.Router();
@@ -48,8 +46,6 @@ router.post('/generate', verifyToken, authorizeRole('admin'), apiController.gene
 router.get('/admin/backup-postgres', verifyToken, authorizeRole('admin'), apiController.backupPostgres);
 
 // Sub-Routes Modular Mounts
-router.use('/jadwal', jadwalRoutes);
-router.use('/constraints', constraintRoutes);
 router.use('/notifikasi', notifikasiRoutes);
 
 module.exports = router;
