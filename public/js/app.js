@@ -65,6 +65,24 @@
     // ----------------------------------------------------
     toast: {
       containerId: 'jadwalin-toast-container',
+      STYLES: {
+        success: {
+          classes: 'bg-emerald-950/90 text-emerald-100 border-emerald-800',
+          icon: 'ph-check-circle'
+        },
+        error: {
+          classes: 'bg-rose-950/90 text-rose-100 border-rose-800',
+          icon: 'ph-warning-circle'
+        },
+        warning: {
+          classes: 'bg-amber-950/90 text-amber-100 border-amber-800',
+          icon: 'ph-warning'
+        },
+        info: {
+          classes: 'bg-zinc-900 text-zinc-100 border-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-300',
+          icon: 'ph-info'
+        }
+      },
 
       getOrCreateContainer() {
         let container = document.getElementById(this.containerId);
@@ -79,31 +97,32 @@
 
       show(message, type = 'success', duration = 3500) {
         const container = this.getOrCreateContainer();
+        const safeType = Object.prototype.hasOwnProperty.call(this.STYLES, type) ? type : 'success';
+        const style = this.STYLES[safeType];
 
         const toast = document.createElement('div');
-        toast.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg text-xs font-medium shadow-lg border transition-all duration-300 transform translate-y-2 opacity-0 ' +
-          (type === 'error'
-            ? 'bg-rose-950/90 text-rose-100 border-rose-800'
-            : type === 'warning'
-              ? 'bg-amber-950/90 text-amber-100 border-amber-800'
-              : type === 'info'
-                ? 'bg-zinc-900 text-zinc-100 border-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-300'
-                : 'bg-emerald-950/90 text-emerald-100 border-emerald-800');
+        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg text-xs font-medium shadow-lg border transition-all duration-300 transform translate-y-2 opacity-0 ${style.classes}`;
 
-        let iconName = 'ph-check-circle';
-        if (type === 'error') iconName = 'ph-warning-circle';
-        if (type === 'warning') iconName = 'ph-warning';
-        if (type === 'info') iconName = 'ph-info';
+        const icon = document.createElement('i');
+        icon.className = `ph ${style.icon} text-base shrink-0`;
 
-        toast.innerHTML = `
-          <i class="ph ${iconName} text-base shrink-0"></i>
-          <span class="flex-1 leading-normal">${message}</span>
-          <button type="button" aria-label="Tutup" class="text-current opacity-70 hover:opacity-100 p-0.5">
-            <i class="ph ph-x text-sm"></i>
-          </button>
-        `;
+        const textSpan = document.createElement('span');
+        textSpan.className = 'flex-1 leading-normal';
+        textSpan.textContent = String(message ?? '');
 
-        const closeBtn = toast.querySelector('button');
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'Tutup');
+        closeBtn.className = 'text-current opacity-70 hover:opacity-100 p-0.5';
+
+        const closeIcon = document.createElement('i');
+        closeIcon.className = 'ph ph-x text-sm';
+        closeBtn.appendChild(closeIcon);
+
+        toast.appendChild(icon);
+        toast.appendChild(textSpan);
+        toast.appendChild(closeBtn);
+
         const removeToast = () => {
           toast.classList.add('opacity-0', 'translate-y-2');
           setTimeout(() => {
@@ -248,7 +267,13 @@
       const msg = urlParams.get('msg') || urlParams.get('pesan');
       if (msg) {
         const type = urlParams.get('status') || urlParams.get('type') || 'success';
-        JadwalinUI.toast.show(decodeURIComponent(msg), type);
+        let decodedMsg = msg;
+        try {
+          decodedMsg = decodeURIComponent(msg);
+        } catch (_) {
+          decodedMsg = msg;
+        }
+        JadwalinUI.toast.show(decodedMsg, type);
 
         // Clean up URL without triggering reload
         urlParams.delete('msg');
