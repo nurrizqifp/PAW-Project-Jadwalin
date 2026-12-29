@@ -159,3 +159,40 @@ Setiap request HTTP dicatat ke `logs/logger.md` dalam format tabel Markdown:
 - Status Code (`200`, `201`, `400`, `404`, `422`)
 - Durasi respons (ms)
 - Alamat IP Client
+
+
+## Performance Monitoring & Request Logging
+
+1. X-Request-Id otomatis — Berhasil
+   <img width="1213" height="567" alt="image" src="https://github.com/user-attachments/assets/b5c9b689-8c22-4e37-b8e9-b19d0d3f8934" />
+
+2. Endpoint /health — Berhasil
+   <img width="1280" height="799" alt="image" src="https://github.com/user-attachments/assets/fc66cc81-8472-4f82-9b7e-1f41fad92e8f" />
+ 
+3. /ready dengan database aktif — Berhasil
+   <img width="1280" height="795" alt="image" src="https://github.com/user-attachments/assets/8d9335a1-7686-43be-a99e-48734aab1be7" />
+
+4. Request logging — Berhasil
+   <img width="1280" height="1103" alt="image" src="https://github.com/user-attachments/assets/0bffece2-7f97-4a6e-8d29-cefe3251658e" />
+   <img width="1280" height="1103" alt="image" src="https://github.com/user-attachments/assets/628fac02-6042-41af-8aa1-0ebab7a681d0" />
+   <img width="1280" height="1106" alt="image" src="https://github.com/user-attachments/assets/5326c164-e83b-4191-9e9d-e4a15b1966fe" />
+   <img width="1280" height="1110" alt="image" src="https://github.com/user-attachments/assets/266f9eb6-fb7a-4739-b8c3-8441fae68fe8" />
+
+5. HTTP status logging — Berhasil
+   <img width="1280" height="503" alt="image" src="https://github.com/user-attachments/assets/c6236232-2733-4fd5-b0f1-7848d3c3470a" />
+   <img width="1280" height="508" alt="image" src="https://github.com/user-attachments/assets/ca57cbf1-fbeb-4836-8191-9bf595771adf" />
+
+6. Durasi request logging — Berhasil (Di logs/logger.md)
+   <img width="636" height="302" alt="image" src="https://github.com/user-attachments/assets/3e3c41f7-c287-4b40-9e5f-0c15f8b15ae7" />
+
+7. Endpoint API normal — Berhasil
+   <img width="1280" height="632" alt="image" src="https://github.com/user-attachments/assets/43a393b6-94a7-45b9-9e3f-ec9b00252f46" />
+
+8. Endpoint 404 — Berhasil
+   <img width="1280" height="799" alt="image" src="https://github.com/user-attachments/assets/41fbfb4b-6d6d-42fb-9808-1debd7aa6a63" />
+
+9. Test otomatis Vitest — Berhasil
+   <img width="1280" height="797" alt="image" src="https://github.com/user-attachments/assets/fc418784-d079-48b3-9841-7ef256180e12" />
+   <img width="1280" height="796" alt="image" src="https://github.com/user-attachments/assets/8ee775e8-ceab-4782-b3b4-d61c9bd782d3" />
+
+   
