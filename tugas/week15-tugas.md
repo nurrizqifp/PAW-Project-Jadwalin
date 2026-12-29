@@ -33,7 +33,7 @@ Setelah `git fetch origin`, audit mencatat commit terakhir setiap branch remote.
 
 ## 3. Hasil Code Review Bersama Asisten
 
-Haidar Yahya Mudhofar (20240140093) menyusun [review asli](https://github.com/nurrizqifp/PAW-Project-Jadwalin/blob/6c047e185923148b28beeabf5dc4418c19fd0be8/tugas/week15-tugas.md). [Issue #1](https://github.com/nurrizqifp/PAW-Project-Jadwalin/issues/1) dan [PR #2](https://github.com/nurrizqifp/PAW-Project-Jadwalin/pull/2) merupakan referensi kelompok. Persetujuan asisten dan status PR **BELUM TERVERIFIKASI**. Dokumen asli tetap berada pada commit tersebut.
+Haidar Yahya Mudhofar (20240140093) menyusun [review asli](./week15-code-review.md) (salinan dari `origin/week15-code-review` `6c047e1`). [Issue #1](https://github.com/nurrizqifp/PAW-Project-Jadwalin/issues/1) dan [PR #2](https://github.com/nurrizqifp/PAW-Project-Jadwalin/pull/2) merupakan referensi kelompok. Persetujuan asisten dan status PR **BELUM TERVERIFIKASI**.
 
 | Temuan dan prioritas | Lokasi awal | Dampak | Rekomendasi dan status |
 |---|---|---|---|
@@ -72,8 +72,9 @@ Audit menjalankan `npm test` dengan Node.js 22.14.0 dan npm 11.13.0 setelah `npm
 | Branch aktif dengan JSDoc | 11/11 | 58/58 | PASS |
 | Sesi 1 · `360e492` | 12/12 | 67/67 | PASS, sesuai laporan anggota |
 | Monitoring · `cc22b44` | 12/12 | 62/62 | PASS, termasuk empat kasus monitoring |
+| Gabungan lokal `main` (setelah merge seluruh progres Week 15) | 15/15 | 80/80 | PASS (`refactoringSesi1`, `monitoring`, `loadTest`, `analyzeLogs` + 11 suite lama) |
 
-Seluruh kasus dalam rangkaian pengujian sesi 1 lulus. Jumlah kasus antarversi tidak dijumlahkan karena cakupannya bertumpang tindih. Pengujian manual menyeluruh setelah refactoring dan hasil pengujian versi gabungan **BELUM TERVERIFIKASI**.
+Seluruh kasus dalam rangkaian pengujian sesi 1 maupun pengujian gabungan di `main` lulus tanpa regresi. Jumlah kasus antarversi tidak dijumlahkan karena cakupannya bertumpang tindih. Pengujian manual menyeluruh melalui antarmuka setelah refactoring **BELUM TERVERIFIKASI**.
 
 **Pra-KRS.** Pemanggilan langsung `simpanPrakrs` pada branch aktif dengan `{semester: 3, kodePeminatan: 'ALL'}` menghasilkan status 400. Validasi menolak nilai tersebut sesuai skema. [Controller](../controllers/apiController.js) menerima `SE` atau `NS` jika `kodePeminatan` disertakan. [Formulir](../views/mahasiswa/prakrs.ejs) menggunakan `ALL` untuk filter, sedangkan penyimpanan mengirim `INITIAL_PEMINATAN` dari profil. Skema pembatas masih ada di sesi 1. Penyebab kegagalan melalui antarmuka dan status perbaikannya **BELUM TERVERIFIKASI**. Saat menguji ulang, rekam data yang dikirim dan respons server untuk setiap pilihan filter dengan akun yang sama.
 
@@ -201,16 +202,16 @@ Galat penulisan ditangani melalui callback sehingga tidak dicantumkan sebagai `@
 
 ### Kontribusi anggota dan status integrasi
 
-Status integrasi mengacu pada riwayat `origin/main` di commit `7b0300e`. Kolom verifikasi membedakan pemeriksaan langsung dari hasil yang dilaporkan anggota.
+Status integrasi diperbarui setelah seluruh progres Week 15 digabungkan ke branch lokal **`main`** (melalui merge `origin/week15-refactoring`, cherry-pick `cc22b44` & `6671aef`, dan merge `origin/week15-dokumentasi` dengan laporan asli Haidar disimpan di [week15-code-review.md](./week15-code-review.md)). Kolom verifikasi membedakan pemeriksaan langsung dari hasil yang dilaporkan anggota.
 
-| Anggota | Tanggung jawab | Lokasi bukti | Hasil verifikasi | Integrasi ke `main` |
+| Anggota | Tanggung jawab | Lokasi bukti | Hasil verifikasi | Integrasi ke `main` lokal |
 |---|---|---|---|---|
-| Haidar (`yuum`) | Code Review dan Refactoring Sesi 2 | `week15-code-review` (bagian 3–4) | Review terverifikasi. Konfirmasi asisten dan pelaksanaan sesi 2 **BELUM TERVERIFIKASI** | Commit review `6c047e1` belum masuk. Status sesi 2 belum diketahui |
-| Iqi (`iqi`) | Refactoring Sesi 1 | `week15-refactoring` (bagian 4–5) | Kode diperiksa dan 67/67 kasus lulus pada arsip sesi 1 | `360e492` belum masuk |
-| Bims (`bims`) | E2E Testing | [Video Google Drive](https://drive.google.com/file/d/1b0s4b1vV_3MCgMKsoGV5xPYPpgcI2VYs/view?usp=sharing) (bagian 6) | Video sudah diserahkan dan metadata dikonfirmasi. Hasil per skenario serta uji ulang **BELUM TERVERIFIKASI** | Video disimpan di luar Git. Pencantuman di `main` belum terverifikasi |
-| Nana (`nanaa`) | Monitoring dan Logging | `nanaa` dan tangkapan layar README (bagian 7) | 62/62 kasus lulus pada arsip monitoring. Kesiapan PostgreSQL aktif masih **DILAPORKAN PASS** | Tangkapan layar sudah masuk melalui `7b0300e`. Implementasi `cc22b44` belum masuk |
-| Fadil (`fadil`) | Load Testing dan Analisis Error | `fadil` (bagian 8) | Kode, uji unit dan laporan sudah diserahkan serta diperiksa. Fadil melaporkan 1.800 permintaan sukses dan 71/71 kasus lulus | `6671aef` belum masuk |
-| Resya (`resya`) | Dokumentasi dan Integrasi | `week15-dokumentasi` lokal, [README](../README.md), [JSDoc](../middlewares/logger.js) dan laporan ini | Dokumentasi disusun dan 58/58 kasus lulus pada branch aktif | Perubahan lokal belum tercatat dalam commit dan belum masuk ke `main` |
+| Haidar (`yuum`) | Code Review dan Refactoring Sesi 2 | [week15-code-review.md](./week15-code-review.md) (bagian 3–4) | Review terverifikasi. Konfirmasi asisten dan pelaksanaan sesi 2 **BELUM TERVERIFIKASI** | Review `6c047e1` sudah masuk (`888ba9b` + `0590ed8`). Sesi 2 belum ada |
+| Iqi (`iqi`) | Refactoring Sesi 1 | [week15-refactoring-1.md](./week15-refactoring-1.md) (bagian 4–5) | Kode diperiksa dan lulus dalam suite gabungan 80/80 | Sudah masuk (`888ba9b`) |
+| Bims (`bims`) | E2E Testing | [Video Google Drive](https://drive.google.com/file/d/1b0s4b1vV_3MCgMKsoGV5xPYPpgcI2VYs/view?usp=sharing) (bagian 6) | Video sudah diserahkan dan metadata dikonfirmasi. Hasil per skenario serta uji ulang **BELUM TERVERIFIKASI** | Video disimpan di luar Git |
+| Nana (`nanaa`) | Monitoring dan Logging | `middlewares/requestId.js`, `routes/index.js`, README (bagian 7) | Lulus dalam suite gabungan 80/80. Kesiapan PostgreSQL aktif masih **DILAPORKAN PASS** | Tangkapan layar (`7b0300e`) dan implementasi `cc22b44` (`b5fe41c`) sudah masuk |
+| Fadil (`fadil`) | Load Testing dan Analisis Error | [docs/week15-load-testing.md](../docs/week15-load-testing.md) (bagian 8) | Skrip & unit test lulus dalam suite gabungan 80/80. Uji beban 1.800 req dilaporkan Fadil sukses | Sudah masuk (`e102717`) |
+| Resya (`resya`) | Dokumentasi dan Integrasi | [README](../README.md), [JSDoc](../middlewares/logger.js) dan laporan ini | Dokumentasi disusun dan lulus dalam suite gabungan 80/80 | Sudah masuk (`0590ed8`) |
 
 ### Daftar periksa finalisasi
 
