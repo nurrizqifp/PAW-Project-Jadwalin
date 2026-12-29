@@ -12,8 +12,8 @@ try {
     fs.writeFileSync(
       logPath,
       '# Log Request HTTP - ' + config.appName + '\n\n' +
-      '| Waktu (WIB) | Method | URL | Status | Durasi | IP |\n' +
-      '|---|---|---|---|---|---|\n'
+      '| Waktu (WIB) | Request ID | Method | URL | Status | Durasi | IP |\n' +
+      '|---|---|---|---|---|---|---|\n'
     );
   }
 } catch (err) {
@@ -31,7 +31,7 @@ module.exports = (req, res, next) => {
       ? String(req.headers['x-forwarded-for']).split(',')[0].trim()
       : req.socket.remoteAddress || req.ip || '-';
 
-    const baris = `| ${waktuWIB} | ${req.method} | ${escapeMarkdown(req.originalUrl)} | ${res.statusCode} | ${durasiMs.toFixed(1)} ms | ${escapeMarkdown(rawIp)} |\n`;
+    const baris = `| ${waktuWIB} | ${escapeMarkdown(req.requestId || '-')} | ${req.method} | ${escapeMarkdown(req.originalUrl)} | ${res.statusCode} | ${durasiMs.toFixed(1)} ms | ${escapeMarkdown(rawIp)} |\n`;
 
     fs.appendFile(logPath, baris, (err) => {
       if (err) console.error('Gagal menulis ke file log:', err.message);

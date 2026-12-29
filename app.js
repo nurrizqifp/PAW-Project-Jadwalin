@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 const config = require('./config');
 const { connectDatabase } = require('./config/database');
 const logger = require('./middlewares/logger');
+const requestId = require('./middlewares/requestId');
 const routes = require('./routes');
 const { startBot, stopBot } = require('./bot/bot');
 
@@ -15,6 +16,7 @@ app.set('views', path.join(__dirname, 'views'));
 
 // Global Middlewares & Security Headers
 app.disable('x-powered-by');
+app.use(requestId);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
